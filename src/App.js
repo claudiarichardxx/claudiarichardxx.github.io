@@ -66,9 +66,8 @@ const Sidebar = ({ isOpen, onClose, onNavigate }) => (
           <button className="close-sidebar-btn" onClick={onClose}>>>></button>
           <ul>
             <li onClick={() => { onNavigate('summary-section'); }}>Summary</li>
-            <li onClick={() => { onNavigate('live-deployments-section'); }}>Currently live</li>
-            <li onClick={() => { onNavigate('articles-section'); }}>Articles</li>
-            <li onClick={() => { onNavigate('projects-section'); }}>Projects</li>            
+            <li onClick={() => { onNavigate('live-deployments-section'); }}>Demos &amp; Projects</li>
+            <li onClick={() => { onNavigate('research-section'); }}>Research</li>
             <li onClick={() => { onNavigate('publications-section'); }}>Publications</li>
             <li onClick={() => { onNavigate('timeline-section'); }}>Timeline</li>
             <li onClick={() => { onNavigate('contact-section');}}>Contact Me!</li>
@@ -85,13 +84,104 @@ const Sidebar = ({ isOpen, onClose, onNavigate }) => (
     </button>
   );
 
-const Articles = () => {
+const ProjectDetails = ({ project }) => (
+  <motion.div
+    className="project-details bg-gray-200 p-6 rounded-lg shadow-lg mt-4 w-full"
+    initial={{ opacity: 0, y: 5 }}
+    animate={{ opacity: 0.95, y: 0 }}
+    exit={{ opacity: 0, y: 5 }}
+    transition={{ duration: 0.5 }}
+  >
+    <div className="project-details-sections">
+      {project.details.map((section, i) => (
+        <div key={i} className="project-details-section">
+          {section.topic && (
+            <h4 className="project-details-topic">{section.topic}</h4>
+          )}
+          <ul className="project-details-list list-disc pl-6">
+            {section.points.map((point, j) => (
+              <li key={j} className="project-detail-item">{point}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    {project.links?.length > 0 && (
+      <div className="project-details-section" style={{ marginTop: '1rem' }}>
+        <ul className="project-details-list list-disc pl-6">
+          {project.links.map((link) => (
+            <li key={link.url} className="project-detail-item">
+              {link.topic && (
+                <span className="project-details-topic" style={{ display: 'inline', border: 'none', paddingLeft: 0, marginRight: '0.4rem' }}>
+                  {link.topic}:
+                </span>
+              )}
+              <a href={link.url} target="_blank" rel="noopener noreferrer" className="publication-link">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    {project.media && (
+      <div className="project-media mt-4">
+        {project.media.endsWith('.mp4') || project.media.endsWith('.mov') ? (
+          <video controls className="media-element mx-auto max-w-full">
+            <source src={project.media} type="video/mp4" />
+            Your browser does not support the video tag.
+          </video>
+        ) : (
+          <img src={project.media} alt={project.title} className="media-element mx-auto max-w-full" />
+        )}
+        {project.caption && (
+          <p className="media-caption text-sm text-center mt-2">{project.caption}</p>
+        )}
+      </div>
+    )}
+  </motion.div>
+);
+
+// Research is organised by topic. Each article (manifest.json) and each research
+// project carries a `topic` id matching one of these.
+const researchTopics = [
+  {
+    id: 'audio',
+    title: 'Audio AI',
+    description: 'Speech and voice: speaker identity, voice-source analysis, and evaluating TTS and audio language models.',
+  },
+  {
+    id: 'llm',
+    title: 'LLMs & NLP',
+    description: 'Code generation, instruction tuning, and language understanding.',
+  },
+  {
+    id: 'ml',
+    title: 'Other ML Work',
+    description: 'Forecasting, computer vision, and other applied machine learning projects.',
+  },
+];
+
+// Research views live in the URL hash so they can be linked to and the
+// browser Back button works:  #research  |  #research/<topic>  |  #research/<topic>/<slug>
+const parseResearchHash = () => {
+  const m = window.location.hash.match(/^#research(?:\/([^/]+))?(?:\/([^/]+))?/);
+  return m ? { topic: m[1] || null, slug: m[2] || null } : null;
+};
+
+const Research = ({ projects }) => {
   const [articles, setArticles] = useState([]);
-  const [selectedArticle, setSelectedArticle] = useState(null);
+  const [route, setRoute] = useState(() => parseResearchHash() || { topic: null, slug: null });
   const [articleContent, setArticleContent] = useState('');
   const [loading, setLoading] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const readerRef = React.useRef(null);
+  const topRef = React.useRef(null);
+
+  const scrollToTop = () =>
+    setTimeout(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 
   useEffect(() => {
     fetch(`${process.env.PUBLIC_URL}/articles/manifest.json`)
@@ -100,133 +190,237 @@ const Articles = () => {
       .catch(() => setArticles([]));
   }, []);
 
-  const openArticle = async (slug) => {
+  // Follow the URL hash (clicks, Back/Forward, pasted links).
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseResearchHash();
+      if (!next) return;
+      setRoute((prev) => {
+        if (prev.topic !== next.topic) {
+          setSearchQuery('');
+          setSelectedProjectId(null);
+        }
+        return next;
+      });
+      scrollToTop();
+    };
+    window.addEventListener('hashchange', onHashChange);
+    if (parseResearchHash()) scrollToTop();
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Load the article whenever the route points at one.
+  useEffect(() => {
+    if (!route.slug) return;
+    let cancelled = false;
     setLoading(true);
-    try {
-      const res = await fetch(`${process.env.PUBLIC_URL}/articles/${slug}.md`);
-      const text = await res.text();
-      setArticleContent(text);
-      setSelectedArticle(slug);
-    } catch {
-      setArticleContent('Failed to load article.');
-      setSelectedArticle(slug);
-    }
-    setLoading(false);
-    setTimeout(() => readerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    fetch(`${process.env.PUBLIC_URL}/articles/${route.slug}.md`)
+      .then((res) => (res.ok ? res.text() : Promise.reject()))
+      .then((text) => { if (!cancelled) setArticleContent(text); })
+      .catch(() => { if (!cancelled) setArticleContent('Sorry, this article could not be loaded.'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [route.slug]);
+
+  const go = (topic, slug) => {
+    window.location.hash = ['research', topic, slug].filter(Boolean).join('/');
   };
 
-  const closeArticle = () => {
-    setSelectedArticle(null);
-    setArticleContent('');
-  };
+  const topic = researchTopics.find((t) => t.id === route.topic);
+  const article = articles.find((a) => a.slug === route.slug);
 
-  const allTags = [...new Set(articles.flatMap((a) => a.tags || []))].sort();
+  const Breadcrumbs = () => (
+    <nav className="research-crumbs" aria-label="Breadcrumb">
+      <button className="research-crumb" onClick={() => go()}>Research</button>
+      {topic && (
+        <>
+          <span className="research-crumb-sep">›</span>
+          {route.slug ? (
+            <button className="research-crumb" onClick={() => go(topic.id)}>{topic.title}</button>
+          ) : (
+            <span className="research-crumb-current">{topic.title}</span>
+          )}
+        </>
+      )}
+      {route.slug && (
+        <>
+          <span className="research-crumb-sep">›</span>
+          <span className="research-crumb-current">{article?.title || 'Article'}</span>
+        </>
+      )}
+    </nav>
+  );
 
-  const filteredArticles = articles.filter((article) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
+  // ---------- Overview: topic cards ----------
+  if (!topic) {
     return (
-      article.title.toLowerCase().includes(q) ||
-      article.summary.toLowerCase().includes(q) ||
-      article.tags?.some((tag) => tag.toLowerCase().includes(q))
+      <div className="articles-container" ref={topRef}>
+        <div className="research-topic-grid">
+          {researchTopics.map((t) => {
+            const nArticles = articles.filter((a) => a.topic === t.id).length;
+            const nProjects = projects.filter((p) => p.topic === t.id).length;
+            const counts = [
+              nArticles && `${nArticles} article${nArticles === 1 ? '' : 's'}`,
+              nProjects && `${nProjects} project${nProjects === 1 ? '' : 's'}`,
+            ].filter(Boolean).join(' · ');
+            return (
+              <motion.div
+                key={t.id}
+                className="article-card research-topic-card"
+                whileHover={{ scale: 1.02 }}
+                onClick={() => go(t.id)}
+              >
+                <h3 className="article-card-title research-topic-title">{t.title}</h3>
+                <p className="article-card-summary">{t.description}</p>
+                <span className="research-topic-count">{counts || 'Coming soon'} →</span>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
     );
-  });
+  }
 
-  const handleTagClick = (tag) => {
-    setSearchQuery((prev) => prev.toLowerCase() === tag.toLowerCase() ? '' : tag);
-  };
+  // ---------- Reading an article ----------
+  if (route.slug) {
+    return (
+      <div className="articles-container" ref={topRef}>
+        <div className="research-panel">
+          <Breadcrumbs />
+          {article && (
+            <div className="research-article-meta">
+              <span>{article.date}</span>
+              {article.tags?.map((tag) => <span key={tag} className="article-tag">{tag}</span>)}
+            </div>
+          )}
+        </div>
+        <motion.div
+          key={route.slug}
+          className="article-markdown research-article"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          {loading ? (
+            <p className="article-loading">Loading...</p>
+          ) : (
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{articleContent}</ReactMarkdown>
+          )}
+        </motion.div>
+        <button className="article-back-btn research-back-bottom" onClick={() => go(topic.id)}>
+          ← Back to {topic.title}
+        </button>
+      </div>
+    );
+  }
+
+  // ---------- One topic: its articles and projects ----------
+  const topicArticles = articles.filter((a) => a.topic === topic.id);
+  const topicProjects = projects.filter((p) => p.topic === topic.id);
+
+  const q = searchQuery.trim().toLowerCase();
+  const matches = (item, text) =>
+    !q || text.some((t) => t.toLowerCase().includes(q)) || item.tags?.some((tag) => tag.toLowerCase().includes(q));
+  const filteredArticles = topicArticles.filter((a) => matches(a, [a.title, a.summary]));
+  const filteredProjects = topicProjects.filter((p) => matches(p, [p.title, p.description]));
+
+  const allTags = [...new Set([...topicArticles, ...topicProjects].flatMap((item) => item.tags || []))].sort();
+  const handleTagClick = (tag) =>
+    setSearchQuery((prev) => (prev.toLowerCase() === tag.toLowerCase() ? '' : tag));
+
+  const renderTags = (tags) => (
+    <div className="article-card-tags">
+      {tags?.map((tag) => (
+        <span
+          key={tag}
+          className={`article-tag ${q && tag.toLowerCase().includes(q) ? 'article-tag-match' : ''}`}
+          onClick={(e) => { e.stopPropagation(); setSearchQuery(tag); }}
+        >
+          {tag}
+        </span>
+      ))}
+    </div>
+  );
+
+  const nothingMatches = filteredArticles.length === 0 && filteredProjects.length === 0;
 
   return (
-    <div className="articles-container">
+    <div className="articles-container" ref={topRef}>
+      <div className="research-panel">
+        <Breadcrumbs />
+        <h3 className="research-topic-heading">{topic.title}</h3>
+        <p className="research-topic-description">{topic.description}</p>
+      </div>
+
       <div className="articles-search-bar">
         <input
           type="text"
           className="articles-search-input"
-          placeholder="Search articles by title, summary, or tags..."
+          placeholder={`Search ${topic.title}...`}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
         {searchQuery && (
-          <button className="articles-search-clear" onClick={() => setSearchQuery('')}>
-            ✕
-          </button>
+          <button className="articles-search-clear" onClick={() => setSearchQuery('')}>✕</button>
         )}
       </div>
 
-      <div className="articles-all-tags">
-        {allTags.map((tag) => (
-          <span
-            key={tag}
-            className={`article-filter-tag ${searchQuery.toLowerCase() === tag.toLowerCase() ? 'article-filter-tag-active' : ''}`}
-            onClick={() => handleTagClick(tag)}
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
+      {allTags.length > 1 && (
+        <div className="articles-all-tags">
+          {allTags.map((tag) => (
+            <span
+              key={tag}
+              className={`article-filter-tag ${q === tag.toLowerCase() ? 'article-filter-tag-active' : ''}`}
+              onClick={() => handleTagClick(tag)}
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
 
-      <div className="articles-card-scroll-box">
-      <div className="articles-grid">
-        {filteredArticles.length === 0 && (
-          <p className="no-articles">
-            {articles.length === 0
-              ? 'No articles yet. Check back soon!'
-              : 'No articles match your search.'}
-          </p>
-        )}
-        {filteredArticles.map((article) => (
-          <motion.div
-            key={article.slug}
-            className={`article-card ${selectedArticle === article.slug ? 'article-card-active' : ''}`}
-            whileHover={{ scale: 1.02 }}
-            onClick={() => openArticle(article.slug)}
-          >
-            <h3 className="article-card-title">{article.title}</h3>
-            <span className="article-card-date">{article.date}</span>
-            <p className="article-card-summary">{article.summary}</p>
-            <div className="article-card-tags">
-              {article.tags?.map((tag) => (
-                <span
-                  key={tag}
-                  className={`article-tag ${searchQuery && tag.toLowerCase().includes(searchQuery.toLowerCase()) ? 'article-tag-match' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); setSearchQuery(tag); }}
-                >
-                  {tag}
-                </span>
-              ))}
+      <div className="articles-card-scroll-box research-list">
+        <div className="articles-grid">
+          {nothingMatches && (
+            <p className="no-articles research-empty">
+              {topicArticles.length + topicProjects.length === 0
+                ? 'Nothing here yet. Check back soon!'
+                : 'Nothing matches your search.'}
+            </p>
+          )}
+
+          {filteredArticles.length > 0 && <h4 className="research-group-label">Articles</h4>}
+          {filteredArticles.map((a) => (
+            <motion.div
+              key={a.slug}
+              className="article-card"
+              whileHover={{ scale: 1.02 }}
+              onClick={() => go(topic.id, a.slug)}
+            >
+              <h3 className="article-card-title">{a.title}</h3>
+              <span className="article-card-date">{a.date}</span>
+              <p className="article-card-summary">{a.summary}</p>
+              {renderTags(a.tags)}
+            </motion.div>
+          ))}
+
+          {filteredProjects.length > 0 && <h4 className="research-group-label">Projects</h4>}
+          {filteredProjects.map((p) => (
+            <div key={p.id}>
+              <motion.div
+                className={`article-card ${selectedProjectId === p.id ? 'article-card-active' : ''}`}
+                whileHover={{ scale: 1.02 }}
+                onClick={() => setSelectedProjectId((prev) => (prev === p.id ? null : p.id))}
+              >
+                <h3 className="article-card-title">{p.title}</h3>
+                <p className="article-card-summary">{p.description}</p>
+                {renderTags(p.tags)}
+              </motion.div>
+              {selectedProjectId === p.id && <ProjectDetails project={p} />}
             </div>
-          </motion.div>
-        ))}
+          ))}
+        </div>
       </div>
-      </div>
-
-      <AnimatePresence>
-        {selectedArticle && (
-          <motion.div
-            className="article-reader"
-            ref={readerRef}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            <button className="article-back-btn" onClick={closeArticle}>
-              ← Close Article
-            </button>
-            {loading ? (
-              <p className="article-loading">Loading...</p>
-            ) : (
-              <div className="article-markdown-scroll">
-                <div className="article-markdown">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {articleContent}
-                  </ReactMarkdown>
-                </div>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };
@@ -241,7 +435,7 @@ function App() {
 
     useEffect(() => {
       const hash = window.location.hash;
-      if (hash) {
+      if (hash && !hash.startsWith('#research')) {
         setTimeout(() => {
           document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' });
         }, 300);
@@ -340,98 +534,13 @@ function App() {
     
     ];
   
+    // Research projects, shown under their topic in the Research section.
+    // Live apps / demos go in `deployments` instead.
     const projects = [
       {
-        id: 1,
-        title: 'A Task Scheduler (2026) - This one\'s live!',
-        description: 'A lightweight task management system designed for flexible, low-friction planning.',
-        details: [
-          {
-            topic: 'Problem & Approach',
-            points: [
-              'Designed to address rigidity and clutter in traditional task management tools by separating task capture from scheduling.',
-              'Built a clean, fast, and responsive interface focused on minimizing friction in daily planning workflows.',
-            ],
-          },
-          {
-            topic: 'Key Features',
-            points: [
-              'Introduced passive scheduling: users can collect tasks first and organize them later.',
-              'Enabled snoozing and deferred scheduling to support flexible planning.',
-              'Customizable themes to enhance usability and personalization.',
-            ],
-          },
-          {
-            topic: 'Technical Decisions',
-            points: [
-              'Used Flutter for cross-platform consistency and fast UI performance.',
-              'Leveraged Firebase for real-time data storage and authentication.',
-            ],
-          },
-          {
-            topic: 'Takeaways',
-            points: [
-              'User experience design is as critical as technical implementation.',
-              'Flexible workflows significantly improve usability and adoption.',
-            ],
-          },
-          
-        ],
-
-        links: [
-          { topic: 'Try it out', label: 'GoalDen', url: 'https://task-scheduler-ff2aa.web.app/' },
-        ],
-      },
-      {
-        id: 2,
-        title: 'Book Recommender System (2026) - This one\'s also live!',
-        description: 'A personalized book tracking and recommendation system designed to evolve into a learning-based recommender.',
-        details: [
-          {
-            topic: 'Problem & Approach',
-            points: [
-              'Designed to explore personalized recommendation systems by combining user preferences with external book metadata.',
-              'Built a system that first focuses on structured data collection (user ratings, reviews, and reading behavior) before introducing recommendation logic.',
-            ],
-          },
-          {
-            topic: 'Data & Integration',
-            points: [
-              'Integrated multiple external APIs (Open Library and Google Books) to fetch book metadata.',
-              'Implemented a "richness score" to dynamically select the most complete and informative data source per query.',
-            ],
-          },
-          {
-            topic: 'Current Features',
-            points: [
-              'Users can log books, add comments, and rate them using a star-based system.',
-              'Structured user interaction data is stored to support future recommendation modeling.',
-              'Includes a dedicated recommendations section designed for upcoming model integration.',
-            ],
-          },
-          {
-            topic: 'Next Steps (Modeling)',
-            points: [
-              'Planned implementation of recommendation algorithms (collaborative filtering / ranking-based approaches).',
-              'Exploring reinforcement learning or bandit-based methods for adaptive, user-specific recommendations.',
-              'Focus on balancing exploration vs. exploitation in recommendation quality.',
-            ],
-          },
-          {
-            topic: 'Takeaways',
-            points: [
-              'High-quality recommendation systems depend heavily on well-structured user interaction data.',
-              'Combining multiple data sources requires careful tradeoffs in completeness vs. consistency.',
-            ],
-          },
-        ],
-        links: [
-          { topic: 'Try it out', label: 'The Lantern Library', url: 'https://book-recommender-cc980.web.app/' },
-        ],
-      },
-    
-      {
         id: 3,
+        topic: 'llm',
+        tags: ['NLP', 'BERT', 'Interpretability'],
         title: 'Decoding MBTI Personality Types from Written Text (2024)',
         description: 'BERT-based system for personality classification from user-generated text.',
         media: '/files/MBTI.jpg',
@@ -480,6 +589,8 @@ function App() {
     
       {
         id: 4,
+        topic: 'ml',
+        tags: ['Time Series', 'Forecasting', 'LSTM'],
         title: 'Ethereum Price Forecasting (2024)',
         description: 'Comparative study of statistical and deep learning models for time-series forecasting.',
         media: '/files/ethereum.png',
@@ -535,6 +646,8 @@ function App() {
     
       {
         id: 5,
+        topic: 'llm',
+        tags: ['NLP', 'BERT', 'Information Retrieval'],
         title: 'A Search Engine for Computer Science Papers (2023)',
         description: 'Hybrid search engine combining semantic and keyword-based retrieval.',
         media: '/files/SearchEngine.mov',
@@ -591,6 +704,8 @@ function App() {
     
       {
         id: 6,
+        topic: 'ml',
+        tags: ['Computer Vision', 'CNN', 'Healthcare'],
         title: 'Ensemble Deep Learning for Diabetic Retinopathy Detection (2023)',
         description: 'Ensemble CNN approach for robust medical image classification.',
         media: '/files/CNN-1.png',
@@ -801,9 +916,9 @@ and deploying data-driven systems in production environments. Skilled in bridgin
       </section>
 
       
-            {/* live deployments Section */}
+            {/* Demos & Projects Section (live apps you can try) */}
             <section id="live-deployments-section" className="projects-section bg-white text-black p-6 rounded-lg shadow-lg mt-10" style={{ position: 'relative', marginLeft: 'auto', marginRight: 'auto' }}>
-            <h1 className = "timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things that are currently live</h1>
+            <h1 className = "timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've built (and you can try)</h1>
             {/* Projects List */}
             <div className="live-deployments-list">
             <div className="flex flex-col space-y-4 w-full items-center">
@@ -819,74 +934,8 @@ and deploying data-driven systems in production environments. Skilled in bridgin
     <p className="timeline-type text-lg">{deployment.description}</p>
   </motion.div>
 
-  {/* Separate details box outside the card */}
   {selectedProject && selectedProject.id === deployment.id && (
-    <motion.div
-      className="project-details bg-gray-200 p-6 rounded-lg shadow-lg mt-4 w-full"
-      initial={{ opacity: 0, y: 5 }}
-      animate={{ opacity: 0.95, y: 0 }}
-      exit={{ opacity: 0, y: 5 }}
-      transition={{ duration: 0.5 }}
-    >
-      <div className="project-details-sections">
-        {deployment.details.map((section, i) => (
-          <div key={i} className="project-details-section">
-            {section.topic && (
-              <h4 className="project-details-topic">{section.topic}</h4>
-            )}
-            <ul className="project-details-list list-disc pl-6">
-              {section.points.map((point, j) => (
-                <li key={j} className="project-detail-item">{point}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      {deployment.links?.length > 0 && (
-        <div className="project-details-section" style={{ marginTop: '1rem' }}>
-          <ul className="project-details-list list-disc pl-6">
-            {deployment.links.map((link) => (
-              <li key={link.url} className="project-detail-item">
-                {link.topic && (
-                  <span className="project-details-topic" style={{ display: 'inline', border: 'none', paddingLeft: 0, marginRight: '0.4rem' }}>
-                    {link.topic}:
-                  </span>
-                )}
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="publication-link"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {deployment.media && (
-        <div className="project-media mt-4">
-          {deployment.media.endsWith(".mp4") || deployment.media.endsWith(".mov") ? (
-            <video controls className="media-element mx-auto max-w-full">
-              <source src={deployment.media} type="video/mp4" />
-              Your browser does not support the video tag.
-            </video>
-          ) : (
-            <img
-              src={deployment.media}
-              alt={deployment.title}
-              className="media-element mx-auto max-w-full"
-            />
-          )}
-          {deployment.caption && (
-            <p className="media-caption text-sm text-center mt-2">{deployment.caption}</p>
-          )}
-        </div>
-      )}
-    </motion.div>
+    <ProjectDetails project={deployment} />
   )}
 
                 
@@ -896,106 +945,14 @@ and deploying data-driven systems in production environments. Skilled in bridgin
             </div>
 </section>
 
-      {/* Articles Section */}
-      <section id="articles-section" className="articles-section bg-white text-black p-8 rounded-lg shadow-lg mt-10">
-              <h2 className="timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've thought about</h2>
-              <Articles />
-            </section>
-
-            {/* Projects Section */}
-            <section id = "projects-section" className="projects-section bg-white text-black p-6 rounded-lg shadow-lg mt-10" style={{ position: 'relative', marginLeft: 'auto', marginRight: 'auto' }}>
-            <h1 className = "timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've built</h1>
-            {/* Projects List */}
-            <div className="projects-scroll-box">
-            <div className="flex flex-col space-y-4 w-full items-center">
-                {projects.map((project) => (
-            <div key={project.id} className="w-full max-w-lg box-border mb-4">
-                {/* Render the Project Card */}
-                <motion.div
-    className="project-card bg-gray-100 p-8 rounded-lg shadow-md cursor-pointer w-full"
-    whileHover={{ scale: 1.02 }}
-    onClick={() => handleProjectClick(project)}
-  >
-    <h3 className="timeline-type text-3xl font-semibold text-white">{project.title}</h3>
-    <p className="timeline-type text-lg">{project.description}</p>
-  </motion.div>
-
-  {/* Separate details box outside the card */}
-  {selectedProject && selectedProject.id === project.id && (
-    <motion.div
-      className="project-details bg-gray-200 p-6 rounded-lg shadow-lg mt-4 w-full"
-      initial={{ opacity: 0, y: 5 }}
-      animate={{ opacity: 0.95, y: 0 }}
-      exit={{ opacity: 0, y: 5 }}
-      transition={{ duration: 0.5 }}
-    >
-      <div className="project-details-sections">
-        {project.details.map((section, i) => (
-          <div key={i} className="project-details-section">
-            {section.topic && (
-              <h4 className="project-details-topic">{section.topic}</h4>
-            )}
-            <ul className="project-details-list list-disc pl-6">
-              {section.points.map((point, j) => (
-                <li key={j} className="project-detail-item">{point}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      {project.links?.length > 0 && (
-        <div className="project-details-section" style={{ marginTop: '1rem' }}>
-          <ul className="project-details-list list-disc pl-6">
-            {project.links.map((link) => (
-              <li key={link.url} className="project-detail-item">
-                {link.topic && (
-                  <span className="project-details-topic" style={{ display: 'inline', border: 'none', paddingLeft: 0, marginRight: '0.4rem' }}>
-                    {link.topic}:
-                  </span>
-                )}
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="publication-link"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {project.media && (
-        <div className="project-media mt-4">
-          {project.media.endsWith(".mp4") || project.media.endsWith(".mov") ? (
-            <video controls className="media-element mx-auto max-w-full">
-              <source src={project.media} type="video/mp4" />
-              Your browser does not support the video tag.
-            </video>
-          ) : (
-            <img
-              src={project.media}
-              alt={project.title}
-              className="media-element mx-auto max-w-full"
-            />
-          )}
-          {project.caption && (
-            <p className="media-caption text-sm text-center mt-2">{project.caption}</p>
-          )}
-        </div>
-      )}
-    </motion.div>
-  )}
-
-                
-            </div>
-        ))}
-    </div>
-            </div>
-</section>
+      {/* Research Section: topics -> articles + research projects */}
+      <section id="research-section" className="articles-section bg-white text-black p-8 rounded-lg shadow-lg mt-10">
+        {/* old anchors kept so existing #articles-section / #projects-section links still land here */}
+        <span id="articles-section" />
+        <span id="projects-section" />
+        <h2 className="timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've been researching</h2>
+        <Research projects={projects} />
+      </section>
 
         
 

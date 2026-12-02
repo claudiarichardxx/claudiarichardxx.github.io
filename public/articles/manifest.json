@@ -4,55 +4,117 @@
     "title": "An attempt at a sound introduction to code generating large language models",
     "date": "2026-04-01",
     "summary": "Some thoughts on code generating large language models based on my research.",
-    "tags": ["LLM", "Code Generation"]
+    "tags": [
+      "LLM",
+      "Code Generation"
+    ],
+    "topic": "llm"
   },
   {
     "slug": "training-data",
     "title": "Data for tuning code LLMs",
     "date": "2026-04-04",
     "summary": "A look at the data used for instruction tuning",
-    "tags": ["LLM", "Code Generation", "Instruction Tuning", "Data"]
+    "tags": [
+      "LLM",
+      "Code Generation",
+      "Instruction Tuning",
+      "Data"
+    ],
+    "topic": "llm"
   },
   {
     "slug": "training-objectives",
     "title": "Objectives for tuning code LLMs",
     "date": "2026-04-10",
     "summary": "A look at the objectives used for instruction tuning",
-    "tags": ["LLM", "Code Generation", "Instruction Tuning", "Objectives"]
+    "tags": [
+      "LLM",
+      "Code Generation",
+      "Instruction Tuning",
+      "Objectives"
+    ],
+    "topic": "llm"
   },
   {
     "slug": "rs_qn1",
     "title": "Can More Complex Data Actually Improve Code Generation?",
     "date": "2026-04-11",
     "summary": "A look at the impact of more complex data on code generation performance",
-    "tags": ["LLM", "Code Generation", "Instruction Tuning", "Data", "Results"]
+    "tags": [
+      "LLM",
+      "Code Generation",
+      "Instruction Tuning",
+      "Data",
+      "Results"
+    ],
+    "topic": "llm"
   },
   {
     "slug": "rs_qn2",
     "title": "Does Fine-Tuning Actually Improve Code Models?",
     "date": "2026-04-12",
     "summary": "A look at the impact of fine-tuning on code generation performance",
-    "tags": ["LLM", "Code Generation", "Instruction Tuning", "Results"]
+    "tags": [
+      "LLM",
+      "Code Generation",
+      "Instruction Tuning",
+      "Results"
+    ],
+    "topic": "llm"
   },
   {
     "slug": "rs_qn3",
     "title": "Do Training Objectives Actually Matter in Code Generation?",
     "date": "2026-04-15",
     "summary": "A look at the impact of training objectives on code generation performance",
-    "tags": ["LLM", "Code Generation", "Instruction Tuning", "Objectives", "Results"]
+    "tags": [
+      "LLM",
+      "Code Generation",
+      "Instruction Tuning",
+      "Objectives",
+      "Results"
+    ],
+    "topic": "llm"
   },
   {
     "slug": "failure_modes",
     "title": "Failure Modes before and after Instruction Tuning",
     "date": "2026-04-21",
     "summary": "A before and after analysis of failure modes in code generation",
-    "tags": ["LLM", "Code Generation", "Instruction Tuning", "Failure Modes"]
+    "tags": [
+      "LLM",
+      "Code Generation",
+      "Instruction Tuning",
+      "Failure Modes"
+    ],
+    "topic": "llm"
   },
   {
     "slug": "fine-tuning-llms-for-code-generation",
     "title": "Fine-Tuning LLMs for Code Generation: Lessons Learned",
     "date": "2026-04-16",
     "summary": "A practical guide to instruction-tuning CodeLlama with QLoRA and PEFT, reducing compute costs from ~$4000 to $15 while improving benchmark performance.",
-    "tags": ["LLM", "Fine-Tuning", "Code Generation", "QLoRA"]
+    "tags": [
+      "LLM",
+      "Fine-Tuning",
+      "Code Generation",
+      "QLoRA"
+    ],
+    "topic": "llm"
+  },
+  {
+    "slug": "speaker-drift-source-features",
+    "title": "Can the Voice Source Tell Us Who Is Speaking?",
+    "date": "2026-12-02",
+    "summary": "Testing glottal and cepstral voice-source features against ECAPA speaker embeddings for speaker-drift detection, and finding a microphone confound along the way.",
+    "tags": [
+      "Audio AI",
+      "Speech",
+      "Speaker Verification",
+      "TTS",
+      "Results"
+    ],
+    "topic": "audio"
   }
 ]
