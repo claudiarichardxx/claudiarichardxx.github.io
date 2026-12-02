@@ -235,35 +235,6 @@ The position I have come to is: **embeddings detect drift, source
 features explain it.** Use the embedding to flag that something changed,
 then use interpretable source measures to describe what changed.
 
-**A note on a related paper**
-
-Huang et al., *"A Novel Automatic Framework for Speaker Drift Detection
-in Synthesized Speech"* (ICASSP 2026, arXiv 2604.06327) tackles the same
-problem. They split each utterance into three segments, embed each with
-Wav2Vec2, compute the cosine similarity between adjacent segments, and
-then give those two numbers to an LLM, which decides whether drift
-occurred. They report GPT-4o reaching 90.7% F1, against roughly 0.62 F1
-for a fixed 0.90 similarity threshold, on 128 synthetic samples (an
-unnamed TTS model, with drift created by cross-fade morphing).
-
-I think the comparison is weaker than it looks:
-
-- **The LLM only sees two numbers** (sim₁₂, sim₂₃). It cannot do better
-  than the best possible classifier on those two numbers, which can be
-  found directly.
-- **The threshold baseline was not tuned.** The paper itself reports the
-  classes overlapping around 0.77–0.80, so a fixed 0.90 threshold is
-  set up to lose.
-- **Obvious baselines are missing:** a tuned threshold and a logistic
-  regression with cross-validation. The paper's own Theorem 1 is a
-  guarantee for a threshold classifier.
-- **No speaker-verification embedding** such as ECAPA was tested, even
-  though Wav2Vec2 is not trained for speaker identity.
-- **n = 128** gives about ±8 points of uncertainty on the headline
-  number.
-
-None of this means the idea is wrong. It means the evidence does not
-yet show the LLM adds anything over a simple classifier.
 
 **What I would do next**
 
