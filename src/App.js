@@ -184,7 +184,7 @@ const Research = ({ projects }) => {
     setTimeout(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 
   useEffect(() => {
-    fetch(`${process.env.PUBLIC_URL}/articles/manifest.json`)
+    fetch(`${process.env.PUBLIC_URL}/articles/manifest.json`, { cache: 'no-cache' })
       .then((res) => res.json())
       .then(setArticles)
       .catch(() => setArticles([]));
@@ -214,7 +214,7 @@ const Research = ({ projects }) => {
     if (!route.slug) return;
     let cancelled = false;
     setLoading(true);
-    fetch(`${process.env.PUBLIC_URL}/articles/${route.slug}.md`)
+    fetch(`${process.env.PUBLIC_URL}/articles/${route.slug}.md`, { cache: 'no-cache' })
       .then((res) => (res.ok ? res.text() : Promise.reject()))
       .then((text) => { if (!cancelled) setArticleContent(text); })
       .catch(() => { if (!cancelled) setArticleContent('Sorry, this article could not be loaded.'); })
