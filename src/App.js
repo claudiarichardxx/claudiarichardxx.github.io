@@ -52,8 +52,82 @@ const Timeline = ({ timelineData }) => {
     );
   };
 
+// ---------- Pages ----------
+// The site has three pages, chosen by the URL hash so links can be shared and
+// Back/Forward work on GitHub Pages:
+//   #home (or no hash)  -> About, Timeline, Contact
+//   #research/...       -> Research topics & articles, Publications
+//   #projects           -> Demos & projects you can try
+// A hash can also name a section (e.g. #timeline-section): the page holding
+// that section is shown and scrolled to it, so old links keep working.
+const PAGES = [
+  { id: 'home', label: 'Home', hash: '#home' },
+  { id: 'research', label: 'Research', hash: '#research' },
+  { id: 'projects', label: 'Projects', hash: '#projects' },
+];
+
+const HERO = {
+  home: {
+    title: "Hello! I'm Claudia",
+    tagline: 'I think, therefore I am.',
+  },
+  research: {
+    title: 'Research',
+    tagline: "Articles, experiments, and things I've published.",
+  },
+  projects: {
+    title: 'Projects',
+    tagline: "Things I've built that you can try out.",
+  },
+};
+
+const SECTION_PAGE = {
+  'summary-section': 'home',
+  'timeline-section': 'home',
+  'contact-section': 'home',
+  'research-section': 'research',
+  'articles-section': 'research',
+  'projects-section': 'research', // old anchor: it pointed at research projects
+  'publications-section': 'research',
+  'live-deployments-section': 'projects',
+};
+
+const pageFromHash = (hash) => {
+  const h = hash.replace(/^#/, '');
+  if (h.startsWith('research')) return 'research';
+  if (h === 'projects') return 'projects';
+  return SECTION_PAGE[h] || 'home';
+};
+
+// The section a hash points at, if any (e.g. "#timeline-section" -> "timeline-section").
+const sectionFromHash = (hash) => {
+  const h = hash.replace(/^#/, '');
+  return SECTION_PAGE[h] ? h : null;
+};
+
+const navigateTo = (hash) => {
+  if (window.location.hash === hash) {
+    // Same hash: no hashchange event fires, so scroll by hand.
+    const section = sectionFromHash(hash);
+    if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    window.location.hash = hash;
+  }
+};
+
+const SIDEBAR_ITEMS = [
+  { label: 'Home', hash: '#home' },
+  { label: 'About', hash: '#summary-section', sub: true },
+  { label: 'Timeline', hash: '#timeline-section', sub: true },
+  { label: 'Contact Me!', hash: '#contact-section', sub: true },
+  { label: 'Research', hash: '#research' },
+  { label: 'Publications', hash: '#publications-section', sub: true },
+  { label: 'Projects', hash: '#projects' },
+];
+
   // Sidebar Component
-const Sidebar = ({ isOpen, onClose, onNavigate }) => (
+const Sidebar = ({ isOpen, onClose }) => (
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -65,17 +139,36 @@ const Sidebar = ({ isOpen, onClose, onNavigate }) => (
         >
           <button className="close-sidebar-btn" onClick={onClose}>>>></button>
           <ul>
-            <li onClick={() => { onNavigate('summary-section'); }}>Summary</li>
-            <li onClick={() => { onNavigate('live-deployments-section'); }}>Demos &amp; Projects</li>
-            <li onClick={() => { onNavigate('research-section'); }}>Research</li>
-            <li onClick={() => { onNavigate('publications-section'); }}>Publications</li>
-            <li onClick={() => { onNavigate('timeline-section'); }}>Timeline</li>
-            <li onClick={() => { onNavigate('contact-section');}}>Contact Me!</li>
+            {SIDEBAR_ITEMS.map((item) => (
+              <li
+                key={item.hash}
+                className={item.sub ? 'sidebar-sub-item' : ''}
+                onClick={() => navigateTo(item.hash)}
+              >
+                {item.label}
+              </li>
+            ))}
           </ul>
         </motion.div>
       )}
     </AnimatePresence>
   );
+
+// Tabs under the hero for switching pages.
+const PageNav = ({ current }) => (
+  <nav className="page-nav" aria-label="Pages">
+    {PAGES.map((p) => (
+      <button
+        key={p.id}
+        className={`page-nav-link ${current === p.id ? 'page-nav-link-active' : ''}`}
+        aria-current={current === p.id ? 'page' : undefined}
+        onClick={() => navigateTo(p.hash)}
+      >
+        {p.label}
+      </button>
+    ))}
+  </nav>
+);
   
   // Floating Open Button
   const SidebarToggleButton = ({ onClick }) => (
@@ -171,17 +264,30 @@ const parseResearchHash = () => {
   return m ? { topic: m[1] || null, slug: m[2] || null } : null;
 };
 
+// Below this width the two panes stack: the list, or the open item with a Back button.
+const NARROW_QUERY = '(max-width: 899px)';
+
 const Research = ({ projects }) => {
   const [articles, setArticles] = useState([]);
   const [route, setRoute] = useState(() => parseResearchHash() || { topic: null, slug: null });
-  const [articleContent, setArticleContent] = useState('');
-  const [loading, setLoading] = useState(false);
+  // The loaded article, tagged with its slug so a stale one is never shown.
+  const [loaded, setLoaded] = useState({ slug: null, text: '' });
   const [selectedProjectId, setSelectedProjectId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeTag, setActiveTag] = useState(null);
   const topRef = React.useRef(null);
+  const readerRef = React.useRef(null);
+  // Narrow screens only: where the list was scrolled to before opening an item.
+  const listScrollY = React.useRef(null);
+  const firstRender = React.useRef(true);
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches);
 
-  const scrollToTop = () =>
-    setTimeout(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW_QUERY);
+    const onChange = () => setNarrow(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   useEffect(() => {
     fetch(`${process.env.PUBLIC_URL}/articles/manifest.json`, { cache: 'no-cache' })
@@ -194,147 +300,133 @@ const Research = ({ projects }) => {
   useEffect(() => {
     const onHashChange = () => {
       const next = parseResearchHash();
-      if (!next) return;
-      setRoute((prev) => {
-        if (prev.topic !== next.topic) {
-          setSearchQuery('');
-          setSelectedProjectId(null);
-        }
-        return next;
-      });
-      scrollToTop();
+      if (next) setRoute(next);
     };
     window.addEventListener('hashchange', onHashChange);
-    if (parseResearchHash()) scrollToTop();
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Load the article whenever the route points at one.
-  useEffect(() => {
-    if (!route.slug) return;
-    let cancelled = false;
-    setLoading(true);
-    fetch(`${process.env.PUBLIC_URL}/articles/${route.slug}.md`, { cache: 'no-cache' })
-      .then((res) => (res.ok ? res.text() : Promise.reject()))
-      .then((text) => { if (!cancelled) setArticleContent(text); })
-      .catch(() => { if (!cancelled) setArticleContent('Sorry, this article could not be loaded.'); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [route.slug]);
+  // "all" in the hash means no topic filter (#research/all/<slug>).
+  const filterId = route.topic === 'all' ? null : route.topic;
+  const activeTopic = researchTopics.find((t) => t.id === filterId) || null;
 
-  const go = (topic, slug) => {
-    window.location.hash = ['research', topic, slug].filter(Boolean).join('/');
+  // A tag picked under one topic may not exist under another: drop it on topic change.
+  useEffect(() => { setActiveTag(null); }, [filterId]);
+
+  // Opening an article closes any open project.
+  useEffect(() => { if (route.slug) setSelectedProjectId(null); }, [route.slug]);
+
+  // #research | #research/<topic> | #research/<topic or all>/<slug>
+  const go = (topicId, slug) => {
+    const parts = slug ? ['research', topicId || 'all', slug] : ['research', topicId];
+    window.location.hash = parts.filter(Boolean).join('/');
   };
 
-  const topic = researchTopics.find((t) => t.id === route.topic);
-  const article = articles.find((a) => a.slug === route.slug);
+  const rememberListPosition = () => {
+    if (!selectionKey()) listScrollY.current = window.scrollY;
+  };
+  const selectionKey = () => route.slug || (selectedProjectId != null ? `p${selectedProjectId}` : null);
+  const selectArticle = (a) => {
+    rememberListPosition();
+    go(filterId, a.slug);
+  };
+  const selectProject = (p) => {
+    rememberListPosition();
+    setSelectedProjectId(p.id);
+    if (route.slug) go(filterId);
+  };
+  const clearSelection = () => {
+    setSelectedProjectId(null);
+    if (route.slug) go(filterId);
+  };
+  // Changing the topic filter keeps whatever is open in the reader.
+  const setFilter = (topicId) => go(topicId, route.slug);
 
-  const Breadcrumbs = () => (
-    <nav className="research-crumbs" aria-label="Breadcrumb">
-      <button className="research-crumb" onClick={() => go()}>Research</button>
-      {topic && (
-        <>
-          <span className="research-crumb-sep">›</span>
-          {route.slug ? (
-            <button className="research-crumb" onClick={() => go(topic.id)}>{topic.title}</button>
-          ) : (
-            <span className="research-crumb-current">{topic.title}</span>
-          )}
-        </>
-      )}
-      {route.slug && (
-        <>
-          <span className="research-crumb-sep">›</span>
-          <span className="research-crumb-current">{article?.title || 'Article'}</span>
-        </>
-      )}
-    </nav>
-  );
-
-  // ---------- Overview: topic cards ----------
-  if (!topic) {
-    return (
-      <div className="articles-container" ref={topRef}>
-        <div className="research-topic-grid">
-          {researchTopics.map((t) => {
-            const nArticles = articles.filter((a) => a.topic === t.id).length;
-            const nProjects = projects.filter((p) => p.topic === t.id).length;
-            const counts = [
-              nArticles && `${nArticles} article${nArticles === 1 ? '' : 's'}`,
-              nProjects && `${nProjects} project${nProjects === 1 ? '' : 's'}`,
-            ].filter(Boolean).join(' · ');
-            return (
-              <motion.div
-                key={t.id}
-                className="article-card research-topic-card"
-                whileHover={{ scale: 1.02 }}
-                onClick={() => go(t.id)}
-              >
-                <h3 className="article-card-title research-topic-title">{t.title}</h3>
-                <p className="article-card-summary">{t.description}</p>
-                <span className="research-topic-count">{counts || 'Coming soon'} →</span>
-              </motion.div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // ---------- Reading an article ----------
-  if (route.slug) {
-    return (
-      <div className="articles-container" ref={topRef}>
-        <div className="research-panel">
-          <Breadcrumbs />
-          {article && (
-            <div className="research-article-meta">
-              <span>{article.date}</span>
-              {article.tags?.map((tag) => <span key={tag} className="article-tag">{tag}</span>)}
-            </div>
-          )}
-        </div>
-        <motion.div
-          key={route.slug}
-          className="article-markdown research-article"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-        >
-          {loading ? (
-            <p className="article-loading">Loading...</p>
-          ) : (
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{articleContent}</ReactMarkdown>
-          )}
-        </motion.div>
-        <button className="article-back-btn research-back-bottom" onClick={() => go(topic.id)}>
-          ← Back to {topic.title}
-        </button>
-      </div>
-    );
-  }
-
-  // ---------- One topic: its articles and projects ----------
-  const topicArticles = articles.filter((a) => a.topic === topic.id);
-  const topicProjects = projects.filter((p) => p.topic === topic.id);
-
+  // ---------- Filtering ----------
   const q = searchQuery.trim().toLowerCase();
   const matches = (item, text) =>
-    !q || text.some((t) => t.toLowerCase().includes(q)) || item.tags?.some((tag) => tag.toLowerCase().includes(q));
-  const filteredArticles = topicArticles.filter((a) => matches(a, [a.title, a.summary]));
-  const filteredProjects = topicProjects.filter((p) => matches(p, [p.title, p.description]));
+    (!activeTag || item.tags?.includes(activeTag)) &&
+    (!q || text.some((t) => t?.toLowerCase().includes(q)) || item.tags?.some((tag) => tag.toLowerCase().includes(q)));
+  const toggleTag = (tag) => setActiveTag((prev) => (prev === tag ? null : tag));
 
-  const allTags = [...new Set([...topicArticles, ...topicProjects].flatMap((item) => item.tags || []))].sort();
-  const handleTagClick = (tag) =>
-    setSearchQuery((prev) => (prev.toLowerCase() === tag.toLowerCase() ? '' : tag));
+  // Tags of everything in the selected topic (or all research), most used first.
+  const inScope = [...articles, ...projects].filter((item) => !activeTopic || item.topic === activeTopic.id);
+  const tagCounts = {};
+  inScope.forEach((item) => item.tags?.forEach((tag) => { tagCounts[tag] = (tagCounts[tag] || 0) + 1; }));
+  const allTags = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a] || a.localeCompare(b));
+
+  const countFor = (topicId) =>
+    articles.filter((a) => a.topic === topicId).length + projects.filter((p) => p.topic === topicId).length;
+  const totalCount = articles.length + projects.length;
+
+  const groups = (activeTopic ? [activeTopic] : researchTopics)
+    .map((t) => ({
+      topic: t,
+      articles: articles
+        .filter((a) => a.topic === t.id && matches(a, [a.title, a.summary]))
+        .sort((a, b) => b.date.localeCompare(a.date)),
+      projects: projects.filter((p) => p.topic === t.id && matches(p, [p.title, p.description])),
+    }))
+    .filter((g) => g.articles.length + g.projects.length > 0);
+
+  // What the reader shows: the chosen item, or on wide screens the first item
+  // in the list until something is chosen.
+  const firstItem = groups[0] && (groups[0].articles[0]
+    ? { slug: groups[0].articles[0].slug }
+    : { projectId: groups[0].projects[0]?.id });
+  const chosen = route.slug ? { slug: route.slug }
+    : selectedProjectId != null ? { projectId: selectedProjectId } : null;
+  const open = chosen || (!narrow ? firstItem : null) || {};
+  const openSlug = open.slug || null;
+  const openProjectId = open.projectId ?? null;
+  const openKey = chosen ? (openSlug || `p${openProjectId}`) : null;
+
+  const article = articles.find((a) => a.slug === openSlug);
+  const project = projects.find((p) => p.id === openProjectId);
+  const newest = [...articles].sort((a, b) => b.date.localeCompare(a.date))[0];
+
+  // New item in the reader: start it from the top. On narrow screens the reader
+  // replaces the list, so also move the page: to the reader when opening, back
+  // to the same spot in the list when closing.
+  const shownKey = openSlug || (openProjectId != null ? `p${openProjectId}` : null);
+  React.useLayoutEffect(() => {
+    if (readerRef.current) readerRef.current.scrollTop = 0;
+  }, [shownKey]);
+  React.useLayoutEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    if (!narrow) return;
+    if (openKey) {
+      const el = topRef.current;
+      if (el && el.getBoundingClientRect().top < 0) {
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16 });
+      }
+    } else if (listScrollY.current != null) {
+      window.scrollTo({ top: listScrollY.current });
+      listScrollY.current = null;
+    }
+    // Only when the chosen item changes, not on resize.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openKey]);
+
+  // Load the article whenever the route points at one.
+  useEffect(() => {
+    if (!openSlug) return;
+    let cancelled = false;
+    fetch(`${process.env.PUBLIC_URL}/articles/${openSlug}.md`, { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.text() : Promise.reject()))
+      .then((text) => { if (!cancelled) setLoaded({ slug: openSlug, text }); })
+      .catch(() => { if (!cancelled) setLoaded({ slug: openSlug, text: 'Sorry, this article could not be loaded.' }); });
+    return () => { cancelled = true; };
+  }, [openSlug]);
+
 
   const renderTags = (tags) => (
     <div className="article-card-tags">
       {tags?.map((tag) => (
         <span
           key={tag}
-          className={`article-tag ${q && tag.toLowerCase().includes(q) ? 'article-tag-match' : ''}`}
-          onClick={(e) => { e.stopPropagation(); setSearchQuery(tag); }}
+          className={`article-tag ${tag === activeTag || (q && tag.toLowerCase().includes(q)) ? 'article-tag-match' : ''}`}
+          onClick={(e) => { e.stopPropagation(); toggleTag(tag); }}
         >
           {tag}
         </span>
@@ -342,83 +434,206 @@ const Research = ({ projects }) => {
     </div>
   );
 
-  const nothingMatches = filteredArticles.length === 0 && filteredProjects.length === 0;
+  const topicTitle = (id) => researchTopics.find((t) => t.id === id)?.title;
 
-  return (
-    <div className="articles-container" ref={topRef}>
-      <div className="research-panel">
-        <Breadcrumbs />
-        <h3 className="research-topic-heading">{topic.title}</h3>
-        <p className="research-topic-description">{topic.description}</p>
-      </div>
+  // ---------- Right pane: the open article or project ----------
+  // Line above the open item: kind, topic, date, and tags you can click to filter the list.
+  const readerMeta = (kind, item) => (
+    <div className="research-article-meta research-reader-meta">
+      <span className="research-kind">{kind}</span>
+      {topicTitle(item.topic) && <span>{topicTitle(item.topic)}</span>}
+      {item.date && <span>{item.date}</span>}
+      {renderTags(item.tags)}
+    </div>
+  );
 
-      <div className="articles-search-bar">
-        <input
-          type="text"
-          className="articles-search-input"
-          placeholder={`Search ${topic.title}...`}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        {searchQuery && (
-          <button className="articles-search-clear" onClick={() => setSearchQuery('')}>✕</button>
+  let reader;
+  if (openSlug) {
+    reader = (
+      <>
+        <button className="article-back-btn research-mobile-only" onClick={clearSelection}>← Back to list</button>
+        {article && readerMeta('Article', article)}
+        <motion.div
+          key={openSlug}
+          className="article-markdown research-article"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.25 }}
+        >
+          {loaded.slug !== openSlug ? (
+            <p className="article-loading">Loading...</p>
+          ) : (
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{loaded.text}</ReactMarkdown>
+          )}
+        </motion.div>
+      </>
+    );
+  } else if (project) {
+    reader = (
+      <>
+        <button className="article-back-btn research-mobile-only" onClick={clearSelection}>← Back to list</button>
+        {readerMeta('Project', project)}
+        <motion.div
+          key={project.id}
+          className="article-markdown research-article"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.25 }}
+        >
+          <h1>{project.title}</h1>
+          <p><em>{project.description}</em></p>
+          {project.media && (
+            <figure className="research-project-media">
+              {/\.(mp4|mov)$/i.test(project.media) ? (
+                <video controls src={project.media} />
+              ) : (
+                <img src={project.media} alt={project.caption || project.title} />
+              )}
+              {project.caption && <figcaption>{project.caption}</figcaption>}
+            </figure>
+          )}
+          {project.details.map((section, i) => (
+            <React.Fragment key={i}>
+              {section.topic && <h2>{section.topic}</h2>}
+              <ul>
+                {section.points.map((point, j) => <li key={j}>{point}</li>)}
+              </ul>
+            </React.Fragment>
+          ))}
+          {project.links?.length > 0 && (
+            <>
+              <h2>Links</h2>
+              <ul>
+                {project.links.map((link) => (
+                  <li key={link.url}>
+                    {link.topic && <strong>{link.topic}: </strong>}
+                    <a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </motion.div>
+      </>
+    );
+  } else {
+    reader = (
+      <div className="research-reader-empty">
+        <p>Pick an article or project from the list to read it here.</p>
+        {newest && (
+          <button className="research-show-more" onClick={() => selectArticle(newest)}>
+            Start with the latest: {newest.title} →
+          </button>
         )}
       </div>
+    );
+  }
 
-      {allTags.length > 1 && (
-        <div className="articles-all-tags">
+  return (
+    <div className={`articles-container research-layout ${chosen ? 'has-selection' : ''}`} ref={topRef}>
+      <div className="research-filters-block">
+        <div className="articles-search-bar">
+          <input
+            type="text"
+            className="articles-search-input"
+            placeholder={`Search ${activeTopic ? activeTopic.title : 'all research'}...`}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button className="articles-search-clear" onClick={() => setSearchQuery('')}>✕</button>
+          )}
+        </div>
+
+        <div className="research-tag-row" aria-label="Filter by tag">
           {allTags.map((tag) => (
-            <span
+            <button
               key={tag}
-              className={`article-filter-tag ${q === tag.toLowerCase() ? 'article-filter-tag-active' : ''}`}
-              onClick={() => handleTagClick(tag)}
+              className={`research-tag-chip ${tag === activeTag ? 'research-tag-chip-active' : ''}`}
+              aria-pressed={tag === activeTag}
+              onClick={() => toggleTag(tag)}
             >
               {tag}
-            </span>
+            </button>
           ))}
         </div>
-      )}
 
-      <div className="articles-card-scroll-box research-list">
-        <div className="articles-grid">
-          {nothingMatches && (
-            <p className="no-articles research-empty">
-              {topicArticles.length + topicProjects.length === 0
-                ? 'Nothing here yet. Check back soon!'
-                : 'Nothing matches your search.'}
+        <div className="research-filters" role="tablist" aria-label="Research topics">
+          <button
+            role="tab"
+            aria-selected={!activeTopic}
+            className={`article-filter-tag ${!activeTopic ? 'article-filter-tag-active' : ''}`}
+            onClick={() => setFilter(null)}
+          >
+            All <span className="research-filter-count">{totalCount}</span>
+          </button>
+          {researchTopics.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={activeTopic?.id === t.id}
+              className={`article-filter-tag ${activeTopic?.id === t.id ? 'article-filter-tag-active' : ''}`}
+              onClick={() => setFilter(t.id)}
+            >
+              {t.title} <span className="research-filter-count">{countFor(t.id)}</span>
+            </button>
+          ))}
+        </div>
+
+      </div>
+
+      <div className="research-split">
+        {/* Left: the list */}
+        <div className="research-list-pane">
+          {activeTag && (
+            <p className="research-active-filter">
+              Tagged <strong>{activeTag}</strong>
+              <button className="research-clear-filter" onClick={() => setActiveTag(null)}>✕ clear</button>
             </p>
           )}
 
-          {filteredArticles.length > 0 && <h4 className="research-group-label">Articles</h4>}
-          {filteredArticles.map((a) => (
-            <motion.div
-              key={a.slug}
-              className="article-card"
-              whileHover={{ scale: 1.02 }}
-              onClick={() => go(topic.id, a.slug)}
-            >
-              <h3 className="article-card-title">{a.title}</h3>
-              <span className="article-card-date">{a.date}</span>
-              <p className="article-card-summary">{a.summary}</p>
-              {renderTags(a.tags)}
-            </motion.div>
-          ))}
+          {groups.length === 0 && (
+            <p className="no-articles research-empty">
+              {q || activeTag ? 'Nothing matches.' : 'Nothing here yet. Check back soon!'}
+            </p>
+          )}
 
-          {filteredProjects.length > 0 && <h4 className="research-group-label">Projects</h4>}
-          {filteredProjects.map((p) => (
-            <div key={p.id}>
-              <motion.div
-                className={`article-card ${selectedProjectId === p.id ? 'article-card-active' : ''}`}
-                whileHover={{ scale: 1.02 }}
-                onClick={() => setSelectedProjectId((prev) => (prev === p.id ? null : p.id))}
-              >
-                <h3 className="article-card-title">{p.title}</h3>
-                <p className="article-card-summary">{p.description}</p>
-                {renderTags(p.tags)}
-              </motion.div>
-              {selectedProjectId === p.id && <ProjectDetails project={p} />}
+          {groups.map((g) => (
+            <div key={g.topic.id} className="research-list-group">
+              <h3 className="research-list-heading">{g.topic.title}</h3>
+              <div className="articles-grid research-list-items">
+                {g.articles.map((a) => (
+                  <div
+                    key={a.slug}
+                    className={`article-card research-card ${openSlug === a.slug ? 'article-card-active' : ''}`}
+                    onClick={() => selectArticle(a)}
+                  >
+                    <span className="research-kind">Article · {a.date}</span>
+                    <h3 className="article-card-title">{a.title}</h3>
+                    <p className="article-card-summary">{a.summary}</p>
+                    {renderTags(a.tags)}
+                  </div>
+                ))}
+                {g.projects.map((p) => (
+                  <div
+                    key={p.id}
+                    className={`article-card research-card ${openProjectId === p.id ? 'article-card-active' : ''}`}
+                    onClick={() => selectProject(p)}
+                  >
+                    <span className="research-kind">Project</span>
+                    <h3 className="article-card-title">{p.title}</h3>
+                    <p className="article-card-summary">{p.description}</p>
+                    {renderTags(p.tags)}
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
+        </div>
+
+        {/* Right: what's open */}
+        <div className="research-reader-pane" ref={readerRef}>
+          {reader}
         </div>
       </div>
     </div>
@@ -429,17 +644,32 @@ function App() {
 
     const [selectedProject, setSelectedProject] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [page, setPage] = useState(() => pageFromHash(window.location.hash));
 
     const toggleSidebar = () => setSidebarOpen((prev) => !prev);
-    const scrollToSection = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
+    // Follow the URL hash: switch page, then scroll to the named section or the top.
     useEffect(() => {
-      const hash = window.location.hash;
-      if (hash && !hash.startsWith('#research')) {
-        setTimeout(() => {
-          document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' });
-        }, 300);
-      }
+      let prevPage = pageFromHash(window.location.hash);
+      const scrollForHash = (pageChanged) => {
+        const section = sectionFromHash(window.location.hash);
+        if (section) {
+          // Wait for the page to render before looking for the section.
+          setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' }), 100);
+        } else if (pageChanged) {
+          window.scrollTo({ top: 0 });
+        }
+      };
+      const onHashChange = () => {
+        const next = pageFromHash(window.location.hash);
+        const changed = next !== prevPage;
+        prevPage = next;
+        setPage(next);
+        scrollForHash(changed);
+      };
+      window.addEventListener('hashchange', onHashChange);
+      scrollForHash(false);
+      return () => window.removeEventListener('hashchange', onHashChange);
     }, []);
 
     const deployments = [
@@ -769,7 +999,7 @@ function App() {
         details: ['Led the design and development of an ERCOT RTM forecasting system, using 100+ market signals with pipeline reproducibility and consistent model training and evaluation.',
           'Developed a feature selection framework combining correlation analysis, SNR, and R2, reducing noisy inputs and improving model stability and predictive performance.',
           'Automated model evaluation workflows, reducing manual analysis time by 50% and standardizing performance tracking.',
-          'Implemented reward-based optimization strategies and reinforcement learning approaches for trade decision modeling, increasing revenue by 20%.'
+          'Implemented reward-based optimization strategies and reinforcement learning approaches for decision modeling, increasing performance by 22%.'
         ]
     },
         {
@@ -826,7 +1056,7 @@ function App() {
             title: 'Started Internship as Data Analyst Intern',
             type: 'Work Experience',
             details: [
-                'Performed Natural Language Processing for retrieving important data from audio files for efficient decision making.',
+                'Performed Natural Language Processing for retrieving important data from audio files through STT (Speech-To-Text) and language models for efficient decision making.',
                 'Worked with the AWS Transcribe service, Python, and the Microsoft SQL server management tool.'
             ],
         },
@@ -881,42 +1111,117 @@ function App() {
        {!sidebarOpen && <SidebarToggleButton onClick={toggleSidebar} />}
 
 {/* Sidebar Drawer */}
-<Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} onNavigate={scrollToSection} />
+<Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
 
-      {/* Hero Section with Background Image */}
-      <div className="hero-section">
+      {/* Hero: full size on Home, compact on the other pages */}
+      <div className={`hero-section ${page === 'home' ? '' : 'hero-compact'}`}>
         <div className="text-center p-8 space-y-6">
           <motion.h1
+            key={page}
             className="text-6xl font-bold mb-4"
             initial={{ opacity: 0, y: -50 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1 }}
           >
-            Hello! I'm Claudia. Welcome to My Portfolio!
+            {HERO[page].title}
           </motion.h1>
           <motion.p
+            key={`${page}-tagline`}
             className="text-xl mb-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5, duration: 1 }}
           >
-            I like building models, breaking them, and figuring out why they broke.
-          </motion.p> 
+            {HERO[page].tagline}
+          </motion.p>
         </div>
       </div>
 
+      <PageNav current={page} />
+
+      {page === 'home' && (
+        <>
       {/* Summary Section */}
       <section id="summary-section" className="about-me bg-white text-white p-8 rounded-lg shadow-lg mt-10">
         <h2 className="text-xl mb-8 text-white">Professional Summary</h2>
         <p className="text-xl mb-8">  
-        Applied Machine Learning Scientist with experience building and fine-tuning models across LLMs, forecasting systems, and reinforcement
-learning settings. Proven track record of designing scalable training pipelines, evaluating model reasoning and predictive performance,
-and deploying data-driven systems in production environments. Skilled in bridging research and engineering.</p>
+        I'm an Applied Machine Learning Scientist with experience building and fine-tuning models across LLMs, forecasting systems, and reinforcement
+learning settings. I have a proven track record of designing scalable training pipelines, evaluating model reasoning and predictive performance,
+and deploying data-driven systems in production environments. I'm pretty skilled in bridging research and engineering. I like implementing research papers, my own ideas, and setting up automations for research processes wherever possible.</p>
       </section>
 
-      
-            {/* Demos & Projects Section (live apps you can try) */}
+            {/* Timeline Section */}
+            <section id="timeline-section" className="timeline bg-white text-black p-8 rounded-lg shadow-lg mt-10">
+            <h2 className="timeline-titletile ">How I got here (click to expand)</h2>
+            <Timeline timelineData={timelineData} />
+            </section>
+
+            {/* Contact Details Section */}
+             <section id = "contact-section" className="publications bg-white text-black p-8 rounded-lg shadow-lg mt-10">
+                <h2 className = "timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Contact Me!</h2>
+                
+                <ul className = "contacts-list">
+                    <li className = "contact-item">
+                        <h3 className="text-xl"><FontAwesomeIcon icon={faGoogle} className="text-2xl mr-2" /> Email: <a href="mailto:claudiarichardxx@gmail.com" className="contact-link" target="_blank" rel="noopener noreferrer">claudiarichardxx@gmail.com</a>
+                        </h3>
+                        
+                    </li>
+                    <li className="contact-item">
+                    <h3 className="text-xl"><FontAwesomeIcon icon={faGithub} className="text-2xl mr-2" /> GitHub: <a href="https://github.com/claudiarichardxx" className="contact-link" target="_blank" rel="noopener noreferrer">github.com/claudiarichardxx</a></h3>                    
+                    </li>
+                    
+                    <li className="contact-item">
+                    <h3 className="text-xl"><FontAwesomeIcon icon={faLinkedin} className="text-2xl mr-2" /> LinkedIn: <a href="https://www.linkedin.com/in/claudia-lois-richard-9099371bb/" className="contact-link" target="_blank" rel="noopener noreferrer">linkedin.com/in/claudia-lois-richard-9099371bb/</a></h3>                    
+                    </li>
+
+                </ul>
+            </section>
+        </>
+      )}
+
+      {page === 'research' && (
+        <>
+      {/* Research Section: topics -> articles + research projects */}
+      <section id="research-section" className="articles-section bg-white text-black p-8 rounded-lg shadow-lg mt-10">
+        {/* old anchors kept so existing #articles-section / #projects-section links still land here */}
+        <span id="articles-section" />
+        <span id="projects-section" />
+        <h2 className="timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've been researching</h2>
+        <Research projects={projects} />
+      </section>
+
+            {/* Publications Section */}
+            <section id="publications-section" className="publications bg-white text-black p-8 rounded-lg shadow-lg mt-10">
+                <h2 className="timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've written</h2>
+                <ul className="publications-list">
+                    <li className="publication-item">
+                        <h3 className="publication-abstract">
+                            <a href="https://uwindsor.scholaris.ca/items/73a6e3a6-de2d-4f2f-903f-fa2c648859f3" target="_blank" rel="noopener noreferrer" className="publication-link">
+                            The Fine-Tuning Effect: A Study on Instruction Tuning for Code Generation ~ Richard Davidson, Claudia Lois, "The Fine-Tuning Effect: A Study on Instruction Tuning for Code Generation" (2025). Electronic Theses and Dissertations. 9662.
+                            </a>
+                        </h3>
+                        <p className="publication-details">
+Instruction tuning enhances language models by fine-tuning them on instruction-output pairs, particularly improving performance in code generation tasks. Models like OctoCoder and Wavecoder have shown significant gains in pass@k metrics. However, instruction tuning is resource-intensive and often inaccessible for users with limited computational power. Additionally, many existing datasets are too simplistic, hindering performance on complex tasks. In this research, we introduce a new Leetcode dataset featuring complex problems and Python implementations to improve instruction tuning. We fine-tune the CodeLlama model using this dataset and explore two fine-tuning methods: Instruction Tuning, which focuses on generated code tokens, and Instruction Modelling, which considers both instruction and code tokens for better context awareness. We also use Llama 3 in the Evol-Instruct method to generate additional instructions, avoiding closed-source models like GPT. Additionally, we investigate the impact of different LoRA ranks in Instruction Tuning and present a detailed analysis of failure cases on the HumanEval dataset. To address the high resource demands, we employ parameter-efficient techniques like LoRA (Low-Rank Adaptation) and qLoRA, which reduce model weights to 4-bit precision. Our evaluation, using the HumanEval and MBPP datasets, with pass@k as the primary metric, demonstrates a scalable, resource-efficient approach to instruction tuning for code generation.
+</p>
+                    </li>
+                    <li className="publication-item">
+                        <h3 className="publication-abstract">
+                            <a href="https://ieeexplore.ieee.org/document/9841183" target="_blank" rel="noopener noreferrer" className="publication-link">
+                            Effective Behavioural Analysis using Polystore Data Catalog and Intelligent Learning ~ 2021 International Conference on Simulation, Automation & Smart Manufacturing (SASM)
+                            </a>
+                        </h3>
+                        <p className="publication-details">
+This paper aims to design and implement an application usage behaviour analytics system to produce dynamic bundles personalized to each customer. A H2O Deep Learning model was first built to predict the list of products that are most likely to be reordered by each customer, on the basis of which bundle combinations were framed. The model was found to have an accuracy score of 83.04, a precision score of 84.7 and a recall score of 96.31. The products comprising each customer’s bundle were determined by a 3:1 ratio of products that the customer is most expected to purchase to the products that are less popular. This implementation starts with building a data lineage and catalog from multiple data sources with persistent data collected from transactions and product catalogs which was then used to identify, model, analyze behavioral patterns and collect insights in order to build the prediction model. This method of recommendation attempts to solve the cold-start effect of new products and to eliminate the popularity bias in bundle recommendation systems by producing personalized dynamic bundles in such a way that it improves the sales of unpopular products while also contributing to overall customer satisfaction. The technical stack that was used for implementing this idea includes Apache Spark, Mongodb Atlas and Apache H2O.</p>
+
+                    </li>
+                    {/* Add more publications as needed */}
+                </ul>
+            </section>
+        </>
+      )}
+
+      {page === 'projects' && (
             <section id="live-deployments-section" className="projects-section bg-white text-black p-6 rounded-lg shadow-lg mt-10" style={{ position: 'relative', marginLeft: 'auto', marginRight: 'auto' }}>
             <h1 className = "timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've built (and you can try)</h1>
             {/* Projects List */}
@@ -944,75 +1249,7 @@ and deploying data-driven systems in production environments. Skilled in bridgin
     </div>
             </div>
 </section>
-
-      {/* Research Section: topics -> articles + research projects */}
-      <section id="research-section" className="articles-section bg-white text-black p-8 rounded-lg shadow-lg mt-10">
-        {/* old anchors kept so existing #articles-section / #projects-section links still land here */}
-        <span id="articles-section" />
-        <span id="projects-section" />
-        <h2 className="timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've been researching</h2>
-        <Research projects={projects} />
-      </section>
-
-        
-
-            
-
-            {/* Publications Section */}
-
-            <section id="publications-section" className="publications bg-white text-black p-8 rounded-lg shadow-lg mt-10">
-                <h2 className="timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've written</h2>
-                <ul className="publications-list">
-                    <li className="publication-item">
-                        <h3 className="publication-abstract">
-                            <a href="https://uwindsor.scholaris.ca/items/73a6e3a6-de2d-4f2f-903f-fa2c648859f3" target="_blank" rel="noopener noreferrer" className="publication-link">
-                            The Fine-Tuning Effect: A Study on Instruction Tuning for Code Generation ~ Richard Davidson, Claudia Lois, "The Fine-Tuning Effect: A Study on Instruction Tuning for Code Generation" (2025). Electronic Theses and Dissertations. 9662.
-                            </a>
-                        </h3>
-                        <p className="publication-details">
-Instruction tuning enhances language models by fine-tuning them on instruction-output pairs, particularly improving performance in code generation tasks. Models like OctoCoder and Wavecoder have shown significant gains in pass@k metrics. However, instruction tuning is resource-intensive and often inaccessible for users with limited computational power. Additionally, many existing datasets are too simplistic, hindering performance on complex tasks. In this research, we introduce a new Leetcode dataset featuring complex problems and Python implementations to improve instruction tuning. We fine-tune the CodeLlama model using this dataset and explore two fine-tuning methods: Instruction Tuning, which focuses on generated code tokens, and Instruction Modelling, which considers both instruction and code tokens for better context awareness. We also use Llama 3 in the Evol-Instruct method to generate additional instructions, avoiding closed-source models like GPT. Additionally, we investigate the impact of different LoRA ranks in Instruction Tuning and present a detailed analysis of failure cases on the HumanEval dataset. To address the high resource demands, we employ parameter-efficient techniques like LoRA (Low-Rank Adaptation) and qLoRA, which reduce model weights to 4-bit precision. Our evaluation, using the HumanEval and MBPP datasets, with pass@k as the primary metric, demonstrates a scalable, resource-efficient approach to instruction tuning for code generation.
-</p>
-                    </li>
-                    <li className="publication-item">
-                        <h3 className="publication-abstract">
-                            <a href="https://ieeexplore.ieee.org/document/9841183" target="_blank" rel="noopener noreferrer" className="publication-link">
-                            Effective Behavioural Analysis using Polystore Data Catalog and Intelligent Learning ~ 2021 International Conference on Simulation, Automation & Smart Manufacturing (SASM)
-                            </a>
-                        </h3>
-                        <p className="publication-details">
-This paper aims to design and implement an application usage behaviour analytics system to produce dynamic bundles personalized to each customer. A H2O Deep Learning model was first built to predict the list of products that are most likely to be reordered by each customer, on the basis of which bundle combinations were framed. The model was found to have an accuracy score of 83.04, a precision score of 84.7 and a recall score of 96.31. The products comprising each customer’s bundle were determined by a 3:1 ratio of products that the customer is most expected to purchase to the products that are less popular. This implementation starts with building a data lineage and catalog from multiple data sources with persistent data collected from transactions and product catalogs which was then used to identify, model, analyze behavioral patterns and collect insights in order to build the prediction model. This method of recommendation attempts to solve the cold-start effect of new products and to eliminate the popularity bias in bundle recommendation systems by producing personalized dynamic bundles in such a way that it improves the sales of unpopular products while also contributing to overall customer satisfaction. The technical stack that was used for implementing this idea includes Apache Spark, Mongodb Atlas and Apache H2O.</p>
-
-                    </li>
-                    {/* Add more publications as needed */}
-                </ul>
-            </section>
-            {/* Timeline Section */}
-            <section id="timeline-section" className="timeline bg-white text-black p-8 rounded-lg shadow-lg mt-10">
-            <h2 className="timeline-titletile ">How I got here</h2>
-            <Timeline timelineData={timelineData} />
-            </section>
-
-            {/* Contact Details Section */}
-
-             <section id = "contact-section" className="publications bg-white text-black p-8 rounded-lg shadow-lg mt-10">
-                <h2 className = "timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Contact Me!</h2>
-                
-                <ul className = "contacts-list">
-                    <li className = "contact-item">
-                        <h3 className="text-xl"><FontAwesomeIcon icon={faGoogle} className="text-2xl mr-2" /> Email: <a href="mailto:claudiarichardxx@gmail.com" className="contact-link" target="_blank" rel="noopener noreferrer">claudiarichardxx@gmail.com</a>
-                        </h3>
-                        
-                    </li>
-                    <li className="contact-item">
-                    <h3 className="text-xl"><FontAwesomeIcon icon={faGithub} className="text-2xl mr-2" /> GitHub: <a href="https://github.com/claudiarichardxx" className="contact-link" target="_blank" rel="noopener noreferrer">github.com/claudiarichardxx</a></h3>                    
-                    </li>
-                    
-                    <li className="contact-item">
-                    <h3 className="text-xl"><FontAwesomeIcon icon={faLinkedin} className="text-2xl mr-2" /> LinkedIn: <a href="https://www.linkedin.com/in/claudia-lois-richard-9099371bb/" className="contact-link" target="_blank" rel="noopener noreferrer">linkedin.com/in/claudia-lois-richard-9099371bb/</a></h3>                    
-                    </li>
-
-                </ul>
-            </section>
+      )}
 
             </div>
     );

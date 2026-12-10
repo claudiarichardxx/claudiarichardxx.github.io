@@ -1313,3 +1313,429 @@
     font-size: 1.4rem;
   }
 }
+
+/* ---------- Pages ---------- */
+/* Shorter hero on the Research and Projects pages */
+.hero-section.hero-compact {
+  height: 18vh;
+  min-height: 130px;
+}
+
+/* Tabs under the hero for switching pages */
+.page-nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.page-nav-link {
+  padding: 0.6rem 1.6rem;
+  border: 2px solid #f290a38a;
+  border-radius: 999px;
+  background-color: #75aabfcb;
+  color: white;
+  font-size: 1.05rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.page-nav-link:hover {
+  background-color: rgba(144, 74, 88, 0.839);
+}
+
+.page-nav-link-active {
+  background-color: rgba(142, 56, 73, 0.839);
+  border-color: rgba(142, 56, 73, 0.839);
+}
+
+/* Section links under a page in the sidebar */
+.sidebar ul li.sidebar-sub-item {
+  margin: 4px 0 4px 16px;
+  padding: 6px 16px;
+  font-size: 14px;
+  font-weight: normal;
+}
+
+/* ---------- Research: one filterable list ---------- */
+.research-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.research-filters .article-filter-tag {
+  font-size: 0.95rem;
+  padding: 7px 16px;
+}
+
+.research-filter-count {
+  margin-left: 0.3rem;
+  opacity: 0.7;
+  font-weight: normal;
+}
+
+.research-group {
+  margin-top: 1.8rem;
+}
+
+.research-group-header {
+  text-align: left;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid rgba(168, 109, 121, 0.5);
+}
+
+.research-group-header .research-topic-heading {
+  margin-top: 0;
+}
+
+.research-kind {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f5fcff;
+  background-color: rgba(22, 56, 73, 0.8);
+  padding: 2px 10px;
+  border-radius: 10px;
+  margin-bottom: 0.5rem;
+}
+
+.research-reader-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.research-reader-bar .research-article-meta {
+  margin-top: 0;
+}
+
+/* Articles read in the page itself, no inner scrollbar */
+.research-article {
+  max-height: none;
+  overflow: visible;
+}
+
+/* All tags in one compact row at the top of Research */
+.research-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+}
+
+.research-tag-chip {
+  background-color: #75aabfcb;
+  color: white;
+  border: 2px solid transparent;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.research-tag-chip:hover {
+  background-color: rgba(142, 56, 73, 0.7);
+}
+
+.research-tag-chip-active {
+  background-color: rgba(142, 56, 73, 0.839);
+  border-color: rgba(242, 144, 163, 0.8);
+}
+
+.research-active-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  color: #172839;
+  margin-bottom: 0.5rem;
+}
+
+.research-clear-filter {
+  background: none;
+  border: none;
+  color: rgba(142, 56, 73, 0.9);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Compact two-column cards */
+.research-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.9rem;
+}
+
+.research-grid-full {
+  grid-column: 1 / -1;
+}
+
+.article-card.research-card {
+  padding: 1rem 1.3rem;
+  border-radius: 22px;
+  text-align: left;
+}
+
+.research-card .article-card-title {
+  font-size: 1.02rem;
+}
+
+.research-card .article-card-summary {
+  font-size: 0.92rem;
+  margin-top: 0.3rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.research-card .article-card-tags {
+  margin-top: 0.5rem;
+  gap: 0.3rem;
+}
+
+.research-card .article-tag {
+  font-size: 0.72rem;
+  padding: 2px 9px;
+}
+
+.research-show-more {
+  margin-top: 0.8rem;
+  background: none;
+  border: 2px solid rgba(168, 109, 121, 0.6);
+  border-radius: 18px;
+  padding: 6px 16px;
+  font-weight: bold;
+  color: rgba(82, 54, 63, 0.983);
+  cursor: pointer;
+}
+
+.research-show-more:hover {
+  background-color: rgba(242, 144, 163, 0.2);
+}
+
+@media (max-width: 700px) {
+  .research-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Research: list on the left, reader on the right ---------- */
+.research-split {
+  display: grid;
+  grid-template-columns: minmax(280px, 36%) 1fr;
+  gap: 1rem;
+  height: calc(100vh - 80px);
+  min-height: 480px;
+}
+
+.research-list-pane,
+.research-reader-pane {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(22, 56, 73, 0.2);
+  border-radius: 16px;
+  padding: 0.9rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 144, 163, 0.6) transparent;
+  text-align: left;
+}
+
+.research-list-pane::-webkit-scrollbar,
+.research-reader-pane::-webkit-scrollbar {
+  width: 6px;
+}
+
+.research-list-pane::-webkit-scrollbar-thumb,
+.research-reader-pane::-webkit-scrollbar-thumb {
+  background-color: rgba(242, 144, 163, 0.6);
+  border-radius: 10px;
+}
+
+.research-list-group + .research-list-group {
+  margin-top: 1.2rem;
+}
+
+.research-list-heading {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: rgba(82, 54, 63, 0.983);
+  margin: 0 0 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 2px solid rgba(168, 109, 121, 0.5);
+}
+
+.research-list-items {
+  gap: 0.6rem;
+}
+
+.research-list-pane .article-card.research-card {
+  padding: 0.8rem 1rem;
+  border-radius: 18px;
+}
+
+.research-list-pane .article-card.research-card:hover {
+  transform: none;
+  border-color: rgba(242, 144, 163, 0.9);
+}
+
+/* The reader pane already has a frame */
+.research-reader-pane .research-article {
+  border: none;
+  box-shadow: none;
+  padding: 1rem 1.5rem 2rem;
+}
+
+.research-reader-meta {
+  padding: 0 1.5rem;
+}
+
+.research-project-view {
+  padding: 0.5rem 1rem;
+}
+
+.research-project-title {
+  font-size: 1.6rem;
+  font-weight: bold;
+  color: rgba(82, 54, 63, 0.983);
+  margin: 0.3rem 0;
+}
+
+.research-project-description {
+  color: #172839;
+  font-size: 1.05rem;
+}
+
+.research-reader-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  color: #172839;
+  font-size: 1.05rem;
+}
+
+.research-mobile-only {
+  display: none;
+}
+
+/* Narrow screens: one pane at a time, page scrolls normally */
+@media (max-width: 899px) {
+  .research-split {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+
+  .research-list-pane,
+  .research-reader-pane {
+    overflow: visible;
+    border: none;
+    padding: 0;
+  }
+
+  .research-layout.has-selection .research-filters-block,
+  .research-layout.has-selection .research-list-pane,
+  .research-layout:not(.has-selection) .research-reader-pane {
+    display: none;
+  }
+
+  .research-mobile-only {
+    display: inline-block;
+    margin-bottom: 1rem;
+  }
+
+  .research-reader-pane .research-article {
+    padding: 1rem 0.5rem;
+  }
+
+  .research-reader-meta {
+    padding: 0;
+  }
+}
+
+/* Text that sits straight on the page background (no card behind it) */
+.research-list-heading,
+.research-active-filter,
+.research-active-filter strong,
+.research-empty,
+.research-reader-meta,
+.research-reader-empty,
+.research-project-title,
+.research-project-description {
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.research-list-heading {
+  border-bottom-color: rgba(242, 144, 163, 0.8);
+}
+
+.research-clear-filter {
+  color: #f9c4cf;
+}
+
+/* Tags above the open article/project: same look as in the list, click to filter */
+.research-reader-meta {
+  margin-bottom: 0.6rem;
+}
+
+.research-reader-meta .article-card-tags {
+  margin-top: 0;
+}
+
+.research-reader-meta .article-tag {
+  cursor: pointer;
+  background-color: #75aabfcb;
+  text-shadow: none;
+  font-style: normal;
+}
+
+.research-reader-meta .article-tag:hover {
+  background-color: rgba(142, 56, 73, 0.7);
+}
+
+.research-reader-meta .article-tag-match {
+  background-color: rgba(142, 56, 73, 0.839);
+}
+
+.research-reader-meta .research-kind {
+  margin-bottom: 0;
+  text-shadow: none;
+  font-style: normal;
+}
+
+/* Picture or video at the top of a project */
+.research-project-media {
+  margin: 1rem 0 1.5rem;
+  text-align: center;
+}
+
+.research-project-media img,
+.research-project-media video {
+  max-width: 100%;
+  max-height: 420px;
+  border-radius: 12px;
+}
+
+.research-project-media figcaption {
+  font-size: 0.9rem;
+  font-style: italic;
+  color: #4a5568;
+  margin-top: 0.4rem;
+}
