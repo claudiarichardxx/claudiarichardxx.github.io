@@ -7,6 +7,36 @@ import remarkGfm from 'remark-gfm';
 import './App.css';
 
 
+// Images inside articles.
+//   ![alt](images/cat.gif)                -> picture, path relative to public/articles/
+//   ![alt](images/cat.gif "A caption")    -> picture with a caption underneath
+//   ![sticker](images/cat.gif)            -> small tilted sticker floating on the right
+//   ![sticker-left](images/cat.gif)       -> same, floating on the left
+//   ![sticker-inline](images/cat.gif)     -> tiny sticker sitting inside the sentence
+//   ![alt](images/clip.mp4)               -> looping, muted video (lighter than a big gif)
+const resolveArticleSrc = (src = '') =>
+  /^(https?:|data:|\/)/.test(src) ? src : `${process.env.PUBLIC_URL}/articles/${src.replace(/^\.\//, '')}`;
+
+const ArticleImage = ({ src, alt = '', title }) => {
+  const url = resolveArticleSrc(src);
+  const sticker = /^sticker(-left|-inline)?$/i.exec(alt.trim());
+  if (sticker) {
+    const side = (sticker[1] || '-right').slice(1).toLowerCase();
+    return <img src={url} alt="" aria-hidden="true" loading="lazy" className={`article-sticker article-sticker-${side}`} />;
+  }
+  const media = /\.(mp4|webm|mov)$/i.test(url)
+    ? <video src={url} autoPlay loop muted playsInline aria-label={alt} className="article-media" />
+    : <img src={url} alt={alt} loading="lazy" className="article-media" />;
+  return (
+    <span className="article-figure">
+      {media}
+      {title && <span className="article-caption">{title}</span>}
+    </span>
+  );
+};
+
+const markdownComponents = { img: ArticleImage };
+
 const Timeline = ({ timelineData }) => {
     const [expandedItem, setExpandedItem] = useState(null);
     
@@ -177,6 +207,19 @@ const PageNav = ({ current }) => (
     </button>
   );
 
+// A publication abstract, cut to a few lines until "Read more" is clicked.
+const Abstract = ({ children }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="publication-abstract-text">
+      <p className={`publication-details ${open ? '' : 'publication-details-clamped'}`}>{children}</p>
+      <button className="publication-more" onClick={() => setOpen((o) => !o)}>
+        {open ? 'Show less ▴' : 'Read more ▾'}
+      </button>
+    </div>
+  );
+};
+
 const ProjectDetails = ({ project }) => (
   <motion.div
     className="project-details bg-gray-200 p-6 rounded-lg shadow-lg mt-4 w-full"
@@ -277,8 +320,8 @@ const Research = ({ projects }) => {
   const [activeTag, setActiveTag] = useState(null);
   const topRef = React.useRef(null);
   const readerRef = React.useRef(null);
-  // Narrow screens only: where the list was scrolled to before opening an item.
-  const listScrollY = React.useRef(null);
+  // Narrow screens only: the card whose article was last open inline.
+  const lastOpenCard = React.useRef(null);
   const firstRender = React.useRef(true);
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches);
 
@@ -322,16 +365,13 @@ const Research = ({ projects }) => {
     window.location.hash = parts.filter(Boolean).join('/');
   };
 
-  const rememberListPosition = () => {
-    if (!selectionKey()) listScrollY.current = window.scrollY;
-  };
-  const selectionKey = () => route.slug || (selectedProjectId != null ? `p${selectedProjectId}` : null);
+  // On narrow screens the item opens under its card; tapping the card again closes it.
   const selectArticle = (a) => {
-    rememberListPosition();
+    if (narrow && route.slug === a.slug) { clearSelection(); return; }
     go(filterId, a.slug);
   };
   const selectProject = (p) => {
-    rememberListPosition();
+    if (narrow && selectedProjectId === p.id) { clearSelection(); return; }
     setSelectedProjectId(p.id);
     if (route.slug) go(filterId);
   };
@@ -385,9 +425,9 @@ const Research = ({ projects }) => {
   const project = projects.find((p) => p.id === openProjectId);
   const newest = [...articles].sort((a, b) => b.date.localeCompare(a.date))[0];
 
-  // New item in the reader: start it from the top. On narrow screens the reader
-  // replaces the list, so also move the page: to the reader when opening, back
-  // to the same spot in the list when closing.
+  // New item in the reader: start it from the top. On narrow screens the item
+  // opens under its card, so bring that card to the top of the screen when
+  // opening, and back into view when closing (if you had scrolled past it).
   const shownKey = openSlug || (openProjectId != null ? `p${openProjectId}` : null);
   React.useLayoutEffect(() => {
     if (readerRef.current) readerRef.current.scrollTop = 0;
@@ -395,14 +435,17 @@ const Research = ({ projects }) => {
   React.useLayoutEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
     if (!narrow) return;
+    const cardFor = (key) => key && topRef.current?.querySelector(`[data-card="${key}"]`);
     if (openKey) {
-      const el = topRef.current;
-      if (el && el.getBoundingClientRect().top < 0) {
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16 });
+      lastOpenCard.current = openKey;
+      const card = cardFor(openKey);
+      if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 8 });
+    } else {
+      const card = cardFor(lastOpenCard.current);
+      lastOpenCard.current = null;
+      if (card && card.getBoundingClientRect().top < 0) {
+        window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 8 });
       }
-    } else if (listScrollY.current != null) {
-      window.scrollTo({ top: listScrollY.current });
-      listScrollY.current = null;
     }
     // Only when the chosen item changes, not on resize.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -451,7 +494,6 @@ const Research = ({ projects }) => {
   if (openSlug) {
     reader = (
       <>
-        <button className="article-back-btn research-mobile-only" onClick={clearSelection}>← Back to list</button>
         {article && readerMeta('Article', article)}
         <motion.div
           key={openSlug}
@@ -463,7 +505,7 @@ const Research = ({ projects }) => {
           {loaded.slug !== openSlug ? (
             <p className="article-loading">Loading...</p>
           ) : (
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{loaded.text}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{loaded.text}</ReactMarkdown>
           )}
         </motion.div>
       </>
@@ -471,7 +513,6 @@ const Research = ({ projects }) => {
   } else if (project) {
     reader = (
       <>
-        <button className="article-back-btn research-mobile-only" onClick={clearSelection}>← Back to list</button>
         {readerMeta('Project', project)}
         <motion.div
           key={project.id}
@@ -529,8 +570,23 @@ const Research = ({ projects }) => {
     );
   }
 
+  // Narrow screens: the open item, shown right under its card, with a close bar
+  // that sticks to the top of the screen while you read.
+  const inlineReader = (title) => (
+    <div className="research-inline-reader">
+      <div className="research-inline-bar">
+        <span className="research-inline-title">{title}</span>
+        <button className="research-inline-close" onClick={clearSelection}>✕ Close</button>
+      </div>
+      {reader}
+      <button className="research-inline-close research-inline-close-bottom" onClick={clearSelection}>
+        Close ▴
+      </button>
+    </div>
+  );
+
   return (
-    <div className={`articles-container research-layout ${chosen ? 'has-selection' : ''}`} ref={topRef}>
+    <div className="articles-container research-layout" ref={topRef}>
       <div className="research-filters-block">
         <div className="articles-search-bar">
           <input
@@ -561,9 +617,9 @@ const Research = ({ projects }) => {
         <div className="research-filters" role="tablist" aria-label="Research topics">
           <button
             role="tab"
-            aria-selected={!activeTopic}
-            className={`article-filter-tag ${!activeTopic ? 'article-filter-tag-active' : ''}`}
-            onClick={() => setFilter(null)}
+            aria-selected={!activeTopic && !activeTag && !q}
+            className={`article-filter-tag ${!activeTopic && !activeTag && !q ? 'article-filter-tag-active' : ''}`}
+            onClick={() => { setActiveTag(null); setSearchQuery(''); setFilter(null); }}
           >
             All <span className="research-filter-count">{totalCount}</span>
           </button>
@@ -603,28 +659,38 @@ const Research = ({ projects }) => {
               <h3 className="research-list-heading">{g.topic.title}</h3>
               <div className="articles-grid research-list-items">
                 {g.articles.map((a) => (
-                  <div
-                    key={a.slug}
-                    className={`article-card research-card ${openSlug === a.slug ? 'article-card-active' : ''}`}
-                    onClick={() => selectArticle(a)}
-                  >
-                    <span className="research-kind">Article · {a.date}</span>
-                    <h3 className="article-card-title">{a.title}</h3>
-                    <p className="article-card-summary">{a.summary}</p>
-                    {renderTags(a.tags)}
-                  </div>
+                  <React.Fragment key={a.slug}>
+                    <div
+                      data-card={a.slug}
+                      className={`article-card research-card ${openSlug === a.slug ? 'article-card-active' : ''}`}
+                      onClick={() => selectArticle(a)}
+                    >
+                      <span className="research-kind">
+                        Article · {a.date}{narrow && (openSlug === a.slug ? ' ▴' : ' ▾')}
+                      </span>
+                      <h3 className="article-card-title">{a.title}</h3>
+                      <p className="article-card-summary">{a.summary}</p>
+                      {renderTags(a.tags)}
+                    </div>
+                    {narrow && openSlug === a.slug && inlineReader(a.title)}
+                  </React.Fragment>
                 ))}
                 {g.projects.map((p) => (
-                  <div
-                    key={p.id}
-                    className={`article-card research-card ${openProjectId === p.id ? 'article-card-active' : ''}`}
-                    onClick={() => selectProject(p)}
-                  >
-                    <span className="research-kind">Project</span>
-                    <h3 className="article-card-title">{p.title}</h3>
-                    <p className="article-card-summary">{p.description}</p>
-                    {renderTags(p.tags)}
-                  </div>
+                  <React.Fragment key={p.id}>
+                    <div
+                      data-card={`p${p.id}`}
+                      className={`article-card research-card ${openProjectId === p.id ? 'article-card-active' : ''}`}
+                      onClick={() => selectProject(p)}
+                    >
+                      <span className="research-kind">
+                        Project{narrow && (openProjectId === p.id ? ' ▴' : ' ▾')}
+                      </span>
+                      <h3 className="article-card-title">{p.title}</h3>
+                      <p className="article-card-summary">{p.description}</p>
+                      {renderTags(p.tags)}
+                    </div>
+                    {narrow && openProjectId === p.id && inlineReader(p.title)}
+                  </React.Fragment>
                 ))}
               </div>
             </div>
@@ -632,9 +698,11 @@ const Research = ({ projects }) => {
         </div>
 
         {/* Right: what's open */}
-        <div className="research-reader-pane" ref={readerRef}>
-          {reader}
-        </div>
+        {!narrow && (
+          <div className="research-reader-pane" ref={readerRef}>
+            {reader}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1041,7 +1109,7 @@ function App() {
         },
         {
             year: 'Apr 2021',
-            title: 'Joined as a Data Scientist',
+            title: 'Joined as a Data Scientist at Sulekha',
             type: 'Work Experience',
             details: [
                 'Improved search query understanding by developing a BERT-based context prediction model, increasing accuracy by 25%, deployed on AWS EC2 with data in MongoDB for production use.',
@@ -1053,7 +1121,7 @@ function App() {
         },
         {
             year: 'Apr 2021',
-            title: 'Started Internship as Data Analyst Intern',
+            title: 'Started Internship as Data Analyst Intern at Sulekha',
             type: 'Work Experience',
             details: [
                 'Performed Natural Language Processing for retrieving important data from audio files through STT (Speech-To-Text) and language models for efficient decision making.',
@@ -1141,7 +1209,7 @@ function App() {
       <PageNav current={page} />
 
       {page === 'home' && (
-        <>
+        <div className="page-column home-page">
       {/* Summary Section */}
       <section id="summary-section" className="about-me bg-white text-white p-8 rounded-lg shadow-lg mt-10">
         <h2 className="text-xl mb-8 text-white">Professional Summary</h2>
@@ -1177,11 +1245,11 @@ and deploying data-driven systems in production environments. I'm pretty skilled
 
                 </ul>
             </section>
-        </>
+        </div>
       )}
 
       {page === 'research' && (
-        <>
+        <div className="page-column research-page">
       {/* Research Section: topics -> articles + research projects */}
       <section id="research-section" className="articles-section bg-white text-black p-8 rounded-lg shadow-lg mt-10">
         {/* old anchors kept so existing #articles-section / #projects-section links still land here */}
@@ -1193,7 +1261,7 @@ and deploying data-driven systems in production environments. I'm pretty skilled
 
             {/* Publications Section */}
             <section id="publications-section" className="publications bg-white text-black p-8 rounded-lg shadow-lg mt-10">
-                <h2 className="timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've written</h2>
+                <h2 className="timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">These are published</h2>
                 <ul className="publications-list">
                     <li className="publication-item">
                         <h3 className="publication-abstract">
@@ -1201,9 +1269,9 @@ and deploying data-driven systems in production environments. I'm pretty skilled
                             The Fine-Tuning Effect: A Study on Instruction Tuning for Code Generation ~ Richard Davidson, Claudia Lois, "The Fine-Tuning Effect: A Study on Instruction Tuning for Code Generation" (2025). Electronic Theses and Dissertations. 9662.
                             </a>
                         </h3>
-                        <p className="publication-details">
+                        <Abstract>
 Instruction tuning enhances language models by fine-tuning them on instruction-output pairs, particularly improving performance in code generation tasks. Models like OctoCoder and Wavecoder have shown significant gains in pass@k metrics. However, instruction tuning is resource-intensive and often inaccessible for users with limited computational power. Additionally, many existing datasets are too simplistic, hindering performance on complex tasks. In this research, we introduce a new Leetcode dataset featuring complex problems and Python implementations to improve instruction tuning. We fine-tune the CodeLlama model using this dataset and explore two fine-tuning methods: Instruction Tuning, which focuses on generated code tokens, and Instruction Modelling, which considers both instruction and code tokens for better context awareness. We also use Llama 3 in the Evol-Instruct method to generate additional instructions, avoiding closed-source models like GPT. Additionally, we investigate the impact of different LoRA ranks in Instruction Tuning and present a detailed analysis of failure cases on the HumanEval dataset. To address the high resource demands, we employ parameter-efficient techniques like LoRA (Low-Rank Adaptation) and qLoRA, which reduce model weights to 4-bit precision. Our evaluation, using the HumanEval and MBPP datasets, with pass@k as the primary metric, demonstrates a scalable, resource-efficient approach to instruction tuning for code generation.
-</p>
+</Abstract>
                     </li>
                     <li className="publication-item">
                         <h3 className="publication-abstract">
@@ -1211,17 +1279,19 @@ Instruction tuning enhances language models by fine-tuning them on instruction-o
                             Effective Behavioural Analysis using Polystore Data Catalog and Intelligent Learning ~ 2021 International Conference on Simulation, Automation & Smart Manufacturing (SASM)
                             </a>
                         </h3>
-                        <p className="publication-details">
-This paper aims to design and implement an application usage behaviour analytics system to produce dynamic bundles personalized to each customer. A H2O Deep Learning model was first built to predict the list of products that are most likely to be reordered by each customer, on the basis of which bundle combinations were framed. The model was found to have an accuracy score of 83.04, a precision score of 84.7 and a recall score of 96.31. The products comprising each customer’s bundle were determined by a 3:1 ratio of products that the customer is most expected to purchase to the products that are less popular. This implementation starts with building a data lineage and catalog from multiple data sources with persistent data collected from transactions and product catalogs which was then used to identify, model, analyze behavioral patterns and collect insights in order to build the prediction model. This method of recommendation attempts to solve the cold-start effect of new products and to eliminate the popularity bias in bundle recommendation systems by producing personalized dynamic bundles in such a way that it improves the sales of unpopular products while also contributing to overall customer satisfaction. The technical stack that was used for implementing this idea includes Apache Spark, Mongodb Atlas and Apache H2O.</p>
+                        <Abstract>
+This paper aims to design and implement an application usage behaviour analytics system to produce dynamic bundles personalized to each customer. A H2O Deep Learning model was first built to predict the list of products that are most likely to be reordered by each customer, on the basis of which bundle combinations were framed. The model was found to have an accuracy score of 83.04, a precision score of 84.7 and a recall score of 96.31. The products comprising each customer’s bundle were determined by a 3:1 ratio of products that the customer is most expected to purchase to the products that are less popular. This implementation starts with building a data lineage and catalog from multiple data sources with persistent data collected from transactions and product catalogs which was then used to identify, model, analyze behavioral patterns and collect insights in order to build the prediction model. This method of recommendation attempts to solve the cold-start effect of new products and to eliminate the popularity bias in bundle recommendation systems by producing personalized dynamic bundles in such a way that it improves the sales of unpopular products while also contributing to overall customer satisfaction. The technical stack that was used for implementing this idea includes Apache Spark, Mongodb Atlas and Apache H2O.
+</Abstract>
 
                     </li>
                     {/* Add more publications as needed */}
                 </ul>
             </section>
-        </>
+        </div>
       )}
 
       {page === 'projects' && (
+          <div className="page-column projects-page">
             <section id="live-deployments-section" className="projects-section bg-white text-black p-6 rounded-lg shadow-lg mt-10" style={{ position: 'relative', marginLeft: 'auto', marginRight: 'auto' }}>
             <h1 className = "timeline-titletile bg-white text-black p-8 rounded-lg shadow-lg mt-10 center-align-h1">Things I've built (and you can try)</h1>
             {/* Projects List */}
@@ -1235,8 +1305,24 @@ This paper aims to design and implement an application usage behaviour analytics
     whileHover={{ scale: 1.02 }}
     onClick={() => handleProjectClick(deployment)}
   >
-    <h3 className="timeline-type text-3xl font-semibold text-white">{deployment.title}</h3>
-    <p className="timeline-type text-lg">{deployment.description}</p>
+    <h3 className="project-card-title">{deployment.title}</h3>
+    <p className="project-card-description">{deployment.description}</p>
+    <div className="project-card-actions">
+      {deployment.links?.[0] && (
+        <a
+          className="project-card-try"
+          href={deployment.links[0].url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {deployment.links[0].topic || 'Open'}: {deployment.links[0].label} ↗
+        </a>
+      )}
+      <span className="project-card-more">
+        {selectedProject?.id === deployment.id ? 'Hide details ▴' : 'Details ▾'}
+      </span>
+    </div>
   </motion.div>
 
   {selectedProject && selectedProject.id === deployment.id && (
@@ -1249,6 +1335,7 @@ This paper aims to design and implement an application usage behaviour analytics
     </div>
             </div>
 </section>
+          </div>
       )}
 
             </div>

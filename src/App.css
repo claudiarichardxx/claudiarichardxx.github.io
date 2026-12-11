@@ -82,7 +82,7 @@
     -webkit-text-stroke: 1px black; 
   }
   .about-me h2 {              
-    font-family: 'Arial', sans-serif;
+    font-family: var(--font-heading);
     font-size: 1.5rem;
     font-weight: bold;
     margin-bottom: 1rem;
@@ -91,7 +91,7 @@
   }
   
   .about-me p {
-    font-family: 'Arial', sans-serif;
+    font-family: inherit;
     font-size: 1rem;
     color: #ffffff;
     line-height: 1.5; /* Improved line height for readability */
@@ -991,7 +991,7 @@
     background-color: #b9c8d4;
     margin-top: 5px; /* Space between title and details */
     color: #383c40; /* Gray color for details */
-    font-family: Arial, sans-serif; /* Use a sans-serif font */
+    font-family: inherit; /* Use a sans-serif font */
     font-size: 1em; /* Smaller font size for details */
     padding: 5px; /* Add padding to details */
     border-radius: 10px;
@@ -1738,4 +1738,626 @@
   font-style: italic;
   color: #4a5568;
   margin-top: 0.4rem;
+}
+
+/* =====================================================================
+   Layout pass: one content column, type and spacing that scale with
+   the screen, fewer nested boxes. Colours and imagery unchanged.
+   ===================================================================== */
+
+/* Centred column with fixed side margins (instead of nested 90% widths) */
+.page-column {
+  width: min(1100px, calc(100% - 32px));
+  margin: 0 auto 3rem;
+}
+
+/* ---------- Hero ---------- */
+.hero-section {
+  width: min(1100px, calc(100% - 32px));
+  height: clamp(300px, 62vh, 640px);
+  margin-top: 16px;
+  border-radius: clamp(20px, 3vw, 40px);
+  overflow: hidden;
+}
+
+.hero-section h1 {
+  font-size: clamp(2.1rem, 6vw, 3.5rem);
+  line-height: 1.15;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+}
+
+.hero-section p {
+  font-size: clamp(1rem, 2.4vw, 1.25rem);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Research / Projects keep their full-width short banner for now */
+.hero-section.hero-compact {
+  width: 90%;
+}
+
+/* ---------- Page tabs ---------- */
+.page-nav {
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 600px) {
+  .page-nav {
+    gap: 0.5rem;
+  }
+
+  .page-nav-link {
+    padding: 0.45rem 1.1rem;
+    font-size: 0.95rem;
+  }
+}
+
+/* ---------- Home ---------- */
+.home-page > section {
+  width: 100%;
+  margin-top: clamp(2rem, 5vw, 3rem);
+  padding: 0;
+  box-shadow: none;
+}
+
+/* Section headings: plain text with a small pink accent, no box */
+.home-page .timeline-titletile {
+  display: block;
+  width: auto;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  text-align: left;
+  color: #ffffff;
+  font-size: clamp(1.4rem, 3.5vw, 1.9rem);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.home-page .timeline-titletile::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 0.5rem;
+  border-radius: 2px;
+  background-color: #f290a3;
+}
+
+/* Summary: one card, comfortable line length */
+.home-page .about-me {
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border-radius: clamp(18px, 3vw, 28px);
+}
+
+.home-page .about-me h2 {
+  font-size: clamp(1.3rem, 3vw, 1.6rem);
+  margin-bottom: 0.75rem;
+}
+
+.home-page .about-me p {
+  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  line-height: 1.7;
+  max-width: 70ch;
+}
+
+/* Timeline: tighter, readable cards; date shown first as a small pill */
+.home-page .timeline-container {
+  width: 100%;
+  padding: 0;
+}
+
+.home-page .timeline-item {
+  margin: 12px 0;
+}
+
+.home-page .timeline-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 18px;
+  text-align: left;
+}
+
+.home-page .timeline-year {
+  order: -1;
+  align-self: flex-start;
+  margin: 0 0 0.2rem;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  color: #2a1a1f;
+  background-color: rgba(242, 144, 163, 0.9);
+}
+
+.home-page .timeline-title {
+  color: #ffffff;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.home-page .timeline-type {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #f9d3db;
+}
+
+.home-page .timeline-details {
+  background-color: rgba(245, 252, 255, 0.92);
+  color: #1a1a2e;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+
+/* Contact: one card, a row per link */
+.home-page .contacts-list {
+  background-color: #75aabfcb;
+  border: 2px solid #f290a38a;
+  border-radius: clamp(18px, 3vw, 28px);
+  padding: 0.5rem clamp(1.25rem, 4vw, 2rem);
+}
+
+.home-page .contact-item {
+  margin: 0;
+  padding: 0.85rem 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.home-page .contact-item:last-child {
+  border-bottom: none;
+}
+
+.home-page .contact-item h3 {
+  font-size: clamp(0.95rem, 2vw, 1.1rem);
+  color: rgba(82, 54, 63, 0.983);
+  overflow-wrap: anywhere;
+}
+
+.home-page .contact-link {
+  color: #ffffff;
+}
+
+.home-page .contact-link:hover {
+  color: rgba(82, 54, 63, 0.983);
+}
+
+/* Phones: single-column timeline with the line down the left edge */
+@media (max-width: 768px) {
+  .home-page .timeline-line {
+    display: block;
+    left: 6px;
+    width: 3px;
+    transform: none;
+  }
+
+  .home-page .timeline-item,
+  .home-page .timeline-item:nth-child(odd) {
+    flex-direction: column;
+    padding-left: 22px;
+    margin: 10px 0;
+  }
+
+  .home-page .timeline-content,
+  .home-page .timeline-item.active .timeline-content {
+    width: 100%;
+  }
+}
+
+/* Wide screens: summary heading beside the text, and timeline cards
+   interleaved so the two sides overlap instead of each taking a full row */
+@media (min-width: 900px) {
+  .home-page .about-me {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) 2.6fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .home-page .about-me h2 {
+    margin: 0;
+    line-height: 1.25;
+  }
+
+  .home-page .about-me p {
+    max-width: none;
+    margin-bottom: 0;
+  }
+
+  .home-page .timeline-item + .timeline-item {
+    margin-top: -40px;
+  }
+}
+
+/* =====================================================================
+   Layout pass: Research and Projects pages
+   ===================================================================== */
+
+/* Short banner lines up with the content column like Home's hero */
+.hero-section.hero-compact {
+  width: min(1100px, calc(100% - 32px));
+  height: clamp(130px, 18vh, 180px);
+}
+
+/* Sections fill the column; no outer frame */
+.research-page > section,
+.projects-page > section {
+  width: 100%;
+  margin-top: clamp(2rem, 5vw, 3rem);
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+
+/* Same plain heading + pink accent as Home */
+.research-page .timeline-titletile,
+.projects-page .timeline-titletile {
+  display: block;
+  width: auto;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  text-align: left;
+  color: #ffffff;
+  font-size: clamp(1.4rem, 3.5vw, 1.9rem);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.research-page .timeline-titletile::after,
+.projects-page .timeline-titletile::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 0.5rem;
+  border-radius: 2px;
+  background-color: #f290a3;
+}
+
+.research-page .articles-container {
+  padding: 0;
+}
+
+/* ---------- Publications: one reading card each ---------- */
+.research-page .publications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.research-page .publication-item {
+  margin: 0;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  background-color: #f5fcffcb;
+  border: 2px solid rgba(168, 109, 121, 0.8);
+  border-radius: clamp(18px, 3vw, 24px);
+  font-weight: normal;
+  color: #1a1a2e;
+}
+
+.research-page .publication-item:hover {
+  transform: none;
+  background-color: #f5fcffcb;
+}
+
+.research-page .publication-abstract {
+  margin: 0 0 0.6rem;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: clamp(1rem, 2.2vw, 1.15rem);
+  line-height: 1.4;
+}
+
+.research-page .publication-link {
+  color: rgba(82, 54, 63, 0.983);
+  font-weight: bold;
+}
+
+.research-page .publication-link:hover {
+  color: rgba(142, 56, 73, 1);
+}
+
+.research-page .publication-details {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #2d3748;
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.publication-details-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.publication-more {
+  margin-top: 0.4rem;
+  background: none;
+  border: none;
+  padding: 0;
+  font-weight: bold;
+  font-size: 0.9rem;
+  color: rgba(142, 56, 73, 0.95);
+  cursor: pointer;
+}
+
+.publication-more:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Research filters on phones ---------- */
+@media (max-width: 600px) {
+  /* Tags: one swipeable row instead of a tall block */
+  .research-tag-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-right: -16px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+
+  .research-tag-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .research-tag-chip {
+    flex: 0 0 auto;
+  }
+
+  .research-filters .article-filter-tag {
+    font-size: 0.85rem;
+    padding: 5px 12px;
+  }
+}
+
+/* ---------- Projects ---------- */
+.projects-page .live-deployments-list {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.projects-page .live-deployments-list > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.projects-page .live-deployments-list > div > div {
+  width: 100%;
+  margin: 0;
+}
+
+.projects-page .project-card {
+  margin: 0;
+  padding: clamp(1.1rem, 3vw, 1.6rem) clamp(1.2rem, 3.5vw, 2rem);
+  border-radius: clamp(18px, 3vw, 24px);
+  text-align: left;
+}
+
+.projects-page .project-card:hover {
+  transform: none;
+  border-color: rgba(242, 144, 163, 0.9);
+}
+
+.project-card-title {
+  color: #ffffff;
+  font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+  line-height: 1.35;
+  margin-bottom: 0.4rem;
+}
+
+.project-card-description {
+  color: #f3e9eb;
+  font-size: clamp(0.95rem, 2vw, 1.02rem);
+  line-height: 1.55;
+}
+
+.project-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.9rem;
+}
+
+.project-card-try {
+  display: inline-block;
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  background-color: #75aabfcb;
+  border: 2px solid #f290a38a;
+  color: #ffffff;
+  font-weight: bold;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.project-card-try:hover {
+  background-color: rgba(142, 56, 73, 0.839);
+}
+
+.project-card-more {
+  color: #f9d3db;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+
+/* Details panel: light reading card like the articles */
+.projects-page .project-details {
+  margin-top: 0.75rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  background-color: #f5fcffcb;
+  border: 2px solid rgba(168, 109, 121, 0.8);
+  border-radius: clamp(18px, 3vw, 24px);
+  text-align: left;
+}
+
+.projects-page .project-details-topic {
+  color: rgba(82, 54, 63, 0.983);
+  font-size: 0.85rem;
+}
+
+.projects-page .project-details-list {
+  background: none;
+  padding: 0 0 0 0.25rem;
+  border-radius: 0;
+  color: #1a1a2e;
+  line-height: 1.6;
+  font-size: 0.97rem;
+}
+
+.projects-page .project-details-list a,
+.projects-page .publication-link {
+  color: rgba(142, 56, 73, 1);
+  font-weight: bold;
+}
+
+/* ---------- Phones: article opens under its card ---------- */
+.research-inline-reader {
+  margin: -0.2rem 0 0.4rem;
+}
+
+/* Stays at the top of the screen while you read, so Close is always in reach */
+.research-inline-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem 0.5rem 1rem;
+  margin-bottom: 0.6rem;
+  border-radius: 0 0 14px 14px;
+  background-color: rgba(142, 56, 73, 0.96);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.research-inline-title {
+  flex: 1;
+  min-width: 0;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.research-inline-close {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 2px solid #f290a38a;
+  background-color: #75aabfcb;
+  color: #ffffff;
+  font-weight: bold;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.research-inline-close-bottom {
+  display: block;
+  margin: 0.8rem auto 0.4rem;
+  padding: 0.5rem 1.4rem;
+}
+
+.research-inline-reader .research-reader-meta {
+  padding: 0 0.25rem;
+}
+
+.research-inline-reader .research-article {
+  padding: 1.1rem 1rem 1.5rem;
+  border-radius: 16px;
+}
+
+/* Wide tables in articles scroll sideways instead of spilling out of the card */
+.article-markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- Pictures, gifs and stickers inside articles ---------- */
+.article-figure {
+  display: block;
+  margin: 1.25rem auto;
+  text-align: center;
+}
+
+.article-markdown .article-media {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.article-caption {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: #5a5f66;
+}
+
+.article-markdown .article-sticker {
+  width: clamp(64px, 18vw, 110px);
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.18));
+}
+
+.article-markdown .article-sticker-right {
+  display: inline;
+  float: right;
+  margin: 0 0 0.5rem 1rem;
+  transform: rotate(6deg);
+}
+
+.article-markdown .article-sticker-left {
+  display: inline;
+  float: left;
+  margin: 0 1rem 0.5rem 0;
+  transform: rotate(-6deg);
+}
+
+.article-markdown .article-sticker-inline {
+  display: inline-block;
+  width: 1.8em;
+  vertical-align: middle;
+  margin: 0 0.15em;
+  filter: none;
+}
+
+/* Keep floated stickers from poking into the next heading or code block */
+.article-markdown h1,
+.article-markdown h2,
+.article-markdown h3,
+.article-markdown pre,
+.article-markdown table {
+  clear: both;
 }
