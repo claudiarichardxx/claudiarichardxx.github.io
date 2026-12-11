@@ -6,8 +6,10 @@
   }
   
   :root {
-    --font-heading: 'Recursive', 'Nunito', system-ui, sans-serif;
+    --font-heading: 'Nunito', system-ui, sans-serif;
     --font-body: 'Nunito', system-ui, sans-serif;
+    /* Soft blush for headings instead of stark white */
+    --heading-color: #f4dcd8;
     --font-code: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   }
 
@@ -67,11 +69,11 @@ button, input, select, textarea {
     font-family: inherit;
 }
 
-/* Recursive's "Casual" style is the brush-like, friendly look */
+/* Headings: Nunito at its regular bold */
 h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
-    font-variation-settings: 'CASL' 1;
-    letter-spacing: 0.01em;
+    font-weight: 700;
+    letter-spacing: 0.005em;
 }
 
 code, pre, kbd, samp {
@@ -83,6 +85,5 @@ code, pre, kbd, samp {
 .page-nav a,
 .page-nav button {
     font-family: var(--font-heading);
-    font-variation-settings: 'CASL' 1;
-    font-weight: 650;
+    font-weight: 700;
 }

@@ -167,7 +167,7 @@ const Sidebar = ({ isOpen, onClose }) => (
           exit={{ x: 300 }}
           transition={{ type: 'spring', stiffness: 200, damping: 25 }}
         >
-          <button className="close-sidebar-btn" onClick={onClose}>>>></button>
+          <button className="close-sidebar-btn" onClick={onClose} aria-label="Close menu">✕</button>
           <ul>
             {SIDEBAR_ITEMS.map((item) => (
               <li
@@ -206,6 +206,34 @@ const PageNav = ({ current }) => (
       ☰ Menu
     </button>
   );
+
+// Appears after scrolling down a long page; takes you back to the top.
+const BackToTop = () => {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShow(window.scrollY > 900);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.button
+          className="back-to-top"
+          aria-label="Back to top"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 12 }}
+          transition={{ duration: 0.2 }}
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          ↑ Top
+        </motion.button>
+      )}
+    </AnimatePresence>
+  );
+};
 
 // A publication abstract, cut to a few lines until "Read more" is clicked.
 const Abstract = ({ children }) => {
@@ -338,6 +366,23 @@ const Research = ({ projects }) => {
       .then(setArticles)
       .catch(() => setArticles([]));
   }, []);
+
+  // Reading time for each article (about 200 words a minute).
+  const [readMins, setReadMins] = useState({});
+  useEffect(() => {
+    let cancelled = false;
+    articles.forEach((a) => {
+      fetch(`${process.env.PUBLIC_URL}/articles/${a.slug}.md`, { cache: 'no-cache' })
+        .then((res) => (res.ok ? res.text() : Promise.reject()))
+        .then((text) => {
+          const words = text.split(/\s+/).filter(Boolean).length;
+          if (!cancelled) setReadMins((prev) => ({ ...prev, [a.slug]: Math.max(1, Math.round(words / 200)) }));
+        })
+        .catch(() => {});
+    });
+    return () => { cancelled = true; };
+  }, [articles]);
+  const readTime = (slug) => (readMins[slug] ? ` · ${readMins[slug]} min read` : '');
 
   // Follow the URL hash (clicks, Back/Forward, pasted links).
   useEffect(() => {
@@ -486,6 +531,7 @@ const Research = ({ projects }) => {
       <span className="research-kind">{kind}</span>
       {topicTitle(item.topic) && <span>{topicTitle(item.topic)}</span>}
       {item.date && <span>{item.date}</span>}
+      {kind === 'Article' && readMins[item.slug] && <span>{readMins[item.slug]} min read</span>}
       {renderTags(item.tags)}
     </div>
   );
@@ -666,7 +712,7 @@ const Research = ({ projects }) => {
                       onClick={() => selectArticle(a)}
                     >
                       <span className="research-kind">
-                        Article · {a.date}{narrow && (openSlug === a.slug ? ' ▴' : ' ▾')}
+                        Article · {a.date}{readTime(a.slug)}{narrow && (openSlug === a.slug ? ' ▴' : ' ▾')}
                       </span>
                       <h3 className="article-card-title">{a.title}</h3>
                       <p className="article-card-summary">{a.summary}</p>
@@ -715,6 +761,12 @@ function App() {
     const [page, setPage] = useState(() => pageFromHash(window.location.hash));
 
     const toggleSidebar = () => setSidebarOpen((prev) => !prev);
+
+    // Browser tab title follows the page.
+    useEffect(() => {
+      const label = PAGES.find((p) => p.id === page)?.label;
+      document.title = page === 'home' || !label ? "Claudia's Portfolio" : `${label} · Claudia's Portfolio`;
+    }, [page]);
 
     // Follow the URL hash: switch page, then scroll to the named section or the top.
     useEffect(() => {
@@ -1062,7 +1114,7 @@ function App() {
     const timelineData = [
       {
         year: 'Oct 2025',
-        title: 'Started working as a Backend Software Engineer - AI Focus, at Stephen Avenue Marketing',
+        title: 'Started working as a Backend Software Engineer - AI, at Stephen Avenue Marketing',
         type: 'Work Experience',
         details: ['Led the design and development of an ERCOT RTM forecasting system, using 100+ market signals with pipeline reproducibility and consistent model training and evaluation.',
           'Developed a feature selection framework combining correlation analysis, SNR, and R2, reducing noisy inputs and improving model stability and predictive performance.',
@@ -1180,6 +1232,7 @@ function App() {
 
 {/* Sidebar Drawer */}
 <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+<BackToTop />
 
 
       {/* Hero: full size on Home, compact on the other pages */}
