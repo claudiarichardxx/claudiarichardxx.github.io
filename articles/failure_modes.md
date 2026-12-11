@@ -8,7 +8,7 @@ A model going from 38% to 44% pass@1 is useful—but it hides something more int
 
 **What kinds of mistakes does the model stop making? And what kinds of mistakes remain?**
 
-To answer this, failure cases from the HumanEval dataset were analyzed before and after fine-tuning.
+To answer this, failure cases from the HumanEval dataset[^codex] were analyzed before and after fine-tuning.
 
 ---
 
@@ -361,3 +361,5 @@ And that raises the next question:
 **If fine-tuning fixes structure, what actually improves reasoning?**
 
 ---
+
+[^codex]: Chen, M., et al. (2021). *Evaluating Large Language Models Trained on Code*. (Introduces Codex and the HumanEval benchmark, and the unbiased pass@k estimator.) [arXiv:2107.03374](https://arxiv.org/abs/2107.03374)

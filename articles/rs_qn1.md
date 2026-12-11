@@ -17,15 +17,15 @@ lead to better code generation performance?**
 
 To explore this, instruction tuning was performed using two base models:
 
-- **CodeLlama-Python-7B**: a model specialized for Python code
+- **CodeLlama-Python-7B**:[^codellama] a model specialized for Python code
   generation
 
-- **CodeLlama-Instruct-7B**: an instruction-tuned variant designed to
+- **CodeLlama-Instruct-7B**:[^codellama] an instruction-tuned variant designed to
   follow prompts more effectively
 
 The models were fine-tuned using:
 
-- **QLoRA** (Quantized Low-Rank Adaptation)
+- **QLoRA** (Quantized Low-Rank Adaptation)[^qlora]
 
 - **LoRA rank = 100**
 
@@ -33,16 +33,16 @@ The models were fine-tuned using:
 
 - **3 training epochs**
 
-Evaluation was performed on the **HumanEval** dataset using the *pass@1*
+Evaluation was performed on the **HumanEval** dataset[^codex] using the *pass@1*
 metric (percentage of problems solved correctly in one attempt).
 
 To understand the effect of dataset choice, results were compared
 against:
 
-- **CommitPackFT + OASST** — representing real-world + conversational
+- **CommitPackFT + OASST** —[^octopack] representing real-world + conversational
   data
 
-- **CodeAlpaca** — representing synthetic instruction data
+- **CodeAlpaca** — representing synthetic instruction data[^codealpaca]
 
 - **Full fine-tuning (FFT)** results from prior work
 
@@ -108,7 +108,7 @@ results**:
 This is interesting for two reasons.
 
 First, **QLoRA is significantly more resource efficient than full
-fine-tuning**, yet achieves comparable performance.
+fine-tuning**[^qlora], yet achieves comparable performance.
 
 Second, it reinforces an earlier question:
 
@@ -163,3 +163,9 @@ And that raises the next question:
 
 **If dataset complexity has this much impact, what happens when we
 combine it with better objectives or training strategies?**
+
+[^codellama]: Rozière, B., et al. (2023). *Code Llama: Open Foundation Models for Code*. [arXiv:2308.12950](https://arxiv.org/abs/2308.12950)
+[^qlora]: Dettmers, T., Pagnoni, A., Holtzman, A., & Zettlemoyer, L. (2023). *QLoRA: Efficient Finetuning of Quantized LLMs*. NeurIPS 2023. [arXiv:2305.14314](https://arxiv.org/abs/2305.14314)
+[^codex]: Chen, M., et al. (2021). *Evaluating Large Language Models Trained on Code*. (Introduces Codex and the HumanEval benchmark, and the unbiased pass@k estimator.) [arXiv:2107.03374](https://arxiv.org/abs/2107.03374)
+[^octopack]: Muennighoff, N., et al. (2024). *OctoPack: Instruction Tuning Code Large Language Models*. ICLR 2024. (Introduces CommitPack, CommitPackFT and OctoCoder; uses a filtered OASST subset of 8,587 samples.) [arXiv:2308.07124](https://arxiv.org/abs/2308.07124)
+[^codealpaca]: Chaudhary, S. (2023). *Code Alpaca: An Instruction-following LLaMA model for code generation*. [github.com/sahil280114/codealpaca](https://github.com/sahil280114/codealpaca)

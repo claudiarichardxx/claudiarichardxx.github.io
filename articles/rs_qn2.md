@@ -1,6 +1,6 @@
 **Does Fine-Tuning Actually Improve Code Models?**
 
-Instruction tuning and parameter-efficient methods like LoRA and QLoRA
+Instruction tuning and parameter-efficient methods like LoRA and QLoRA[^lora][^qlora]
 are widely used today. Most modern pipelines include some form of
 fine-tuning.
 
@@ -24,11 +24,11 @@ The setup is straightforward:
 
   - **CodeLlama-Python-7B**
 
-  - **CodeLlama-Instruct-7B**
+  - **CodeLlama-Instruct-7B**[^codellama]
 
 - Fine-tuning method:
 
-  - **Instruction Tuning using QLoRA**
+  - **Instruction Tuning using QLoRA**[^qlora]
 
   - LoRA rank = 100
 
@@ -42,19 +42,19 @@ The setup is straightforward:
 
 - Evaluation datasets:
 
-  - **HumanEval**
+  - **HumanEval**[^codex]
 
-  - **MBPP**
+  - **MBPP**[^mbpp]
 
 For MBPP, both:
 
 - **0-shot** (no examples in prompt)
 
-- **3-shot** (three input-output examples provided)  
+- **3-shot** (three input-output examples provided)[^gpt3]  
   were evaluated.
 
 The “no fine-tuning” results were taken from the original CodeLlama
-paper.
+paper.[^codellama]
 
 ------------------------------------------------------------------------
 
@@ -107,7 +107,7 @@ it is general?**
 
 | **Model**             | **Without FT (%)** | **0-shot (%)** | **3-shot (%)** |
 |-----------------------|--------------------|----------------|----------------|
-| CodeLlama-Python-7B   | 44.512             | 49.0           | **51.6**       |
+| CodeLlama-Python-7B   | 47.6[^codellama]   | 49.0           | **51.6**       |
 | CodeLlama-Instruct-7B | 44.4               | 44.6           | **45.4**       |
 
 ------------------------------------------------------------------------
@@ -175,7 +175,7 @@ Because traditionally, improving performance required **full fine-tuning
 
 - updates all model parameters
 
-- requires significant compute and memory
+- requires significant compute and memory[^lora]
 
 But here:
 
@@ -185,7 +185,7 @@ But here:
 
 This reinforces an idea that has been appearing repeatedly:
 
-**Pretrained models already contain most of the required knowledge.
+**Pretrained models already contain most of the required knowledge.[^lima][^aghajanyan]
 Fine-tuning simply helps extract it more effectively.**
 
 ------------------------------------------------------------------------
@@ -212,3 +212,12 @@ Which leads to the next natural question:
 depends on *how* we fine-tune?**
 
 ------------------------------------------------------------------------
+
+[^lora]: Hu, E. J., et al. (2022). *LoRA: Low-Rank Adaptation of Large Language Models*. ICLR 2022. [arXiv:2106.09685](https://arxiv.org/abs/2106.09685)
+[^qlora]: Dettmers, T., Pagnoni, A., Holtzman, A., & Zettlemoyer, L. (2023). *QLoRA: Efficient Finetuning of Quantized LLMs*. NeurIPS 2023. [arXiv:2305.14314](https://arxiv.org/abs/2305.14314)
+[^codellama]: Rozière, B., et al. (2023). *Code Llama: Open Foundation Models for Code*. [arXiv:2308.12950](https://arxiv.org/abs/2308.12950)
+[^codex]: Chen, M., et al. (2021). *Evaluating Large Language Models Trained on Code*. (Introduces Codex and the HumanEval benchmark, and the unbiased pass@k estimator.) [arXiv:2107.03374](https://arxiv.org/abs/2107.03374)
+[^mbpp]: Austin, J., et al. (2021). *Program Synthesis with Large Language Models*. (Introduces MBPP, short crowd-sourced Python problems, evaluated with three example problems in the prompt.) [arXiv:2108.07732](https://arxiv.org/abs/2108.07732)
+[^gpt3]: Brown, T., et al. (2020). *Language Models are Few-Shot Learners*. NeurIPS 2020. [arXiv:2005.14165](https://arxiv.org/abs/2005.14165)
+[^lima]: Zhou, C., et al. (2023). *LIMA: Less Is More for Alignment*. NeurIPS 2023. (The "superficial alignment hypothesis": almost all knowledge is learned in pretraining.) [arXiv:2305.11206](https://arxiv.org/abs/2305.11206)
+[^aghajanyan]: Aghajanyan, A., Zettlemoyer, L., & Gupta, S. (2021). *Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning*. ACL 2021. [arXiv:2012.13255](https://arxiv.org/abs/2012.13255)
