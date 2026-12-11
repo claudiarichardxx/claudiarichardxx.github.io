@@ -4,7 +4,7 @@
 [notebook on GitHub](https://github.com/claudiarichardxx/audio-ai-experiments/blob/main/notebooks/Audio_AI_experiments_metric_evaluation.ipynb).*
 
 I'm sure you've noticed that text-to-speech systems and audio language models have an obvious failure mode: the voice changes partway through. A sentence starts as one
-speaker and ends sounding a little like someone else, a deeper voice most of the time. It might be a slightly different pitch, a breathier quality, or a different "colour" to the voice. This problem is commonly referred to as **speaker drift**, and detecting it automatically is apparently harder than it sounds, as evidenced by my experiments.
+speaker and ends sounding a little like someone else, a deeper voice most of the time in my experience. It might be a slightly different pitch, a breathier quality, or a different "colour" to the voice. This problem is commonly referred to as **speaker drift**, and detecting it automatically is apparently harder than it sounds, as evidenced by my experiments.
 
 The standard tool for "is this the same person?" is a neural speaker
 embedding such as ECAPA[^ecapa]. You embed two pieces of audio, take the cosine
@@ -19,7 +19,7 @@ each glottal pulse. Can these hand-crafted, interpretable features tell
 same-speaker pairs from different-speaker pairs as well as a neural
 embedding can? 
 
-Short answer: no.![sticker-left](stickers/08-crying-tissue.png) The way they fail is still useful, though, and one result that looked strong at first turned out to be measuring the microphone.
+Short answer: no. ![sticker-left](stickers/08-crying-tissue.png) The way they fail is still useful, though, and one result that looked strong at first turned out to be measuring the microphone.
 
 **A quick detour: the source-filter model**
 
@@ -43,7 +43,6 @@ from the filter.
 
 **Cepstrum, mel spectrogram and MFCC**
 
-![sticker-left](stickers/39-dizzy.png) (love the whimiscal names, peronally wish time here were 'fime' or 'mite' or something)
 - **Cepstrum:** take the log of the spectrum, then apply an *inverse*
   FFT. Because the log turns "source × filter" into "source + filter",
   the two separate along the new axis (quefrency).[^bogert][^oppenheim] The smooth envelope lands at low quefrency. The harmonic comb produces a peak at 1/F0 (for
@@ -52,6 +51,8 @@ from the filter.
   There is no inverse transform.
 - **MFCC:** mel spectrogram followed by a DCT. This is effectively a
   mel-warped cepstrum.[^davis]
+
+![sticker-left](stickers/39-dizzy.png) (love the whimsical names, personally wish time here were 'fime' or 'mite' or something)
 
 The mel filterbank uses wide bands at higher frequencies, which smears
 individual harmonics above roughly 1 kHz.[^davis] A model that only sees log-mel
@@ -166,7 +167,7 @@ differences between the weaker features are not meaningful.
 | Flow H1–H2 Δ | 0.644 | 0.667 |
 
 ![sticker](stickers/17-im-proud-of-you.png)
-Pretty much all features reject the null hypothesis 
+Some features are found to reject the null hypothesis. 
 
 **Finding 1: the microphone was doing most of the work**
 
@@ -213,8 +214,7 @@ limitations:
 - **Its threshold is not stable.** The best threshold (Youden's J)[^youden] was
   0.344 on headsets and 0.262 on the shared mic, a large shift from
   changing the microphone alone. Those thresholds were also picked on
-  the same pairs they were evaluated on, so the operating points
-  (TPR 0.86 / FPR 0.0 and TPR 0.79 / FPR 0.1) are optimistic.
+  the same pairs they were evaluated on, so the operating points are optimistic.
 
 The position I have come to is: **embeddings detect drift, source
 features may explain it.** Use the embedding to flag that something changed,
