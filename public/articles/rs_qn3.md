@@ -24,11 +24,11 @@ Instruction Tuning (IT)?**
 To explore this, two fine-tuning approaches were compared:
 
 - **Instruction Tuning (IT)**: training on instruction–output pairs
-  using standard next-token prediction
+  using standard next-token prediction[^flan]
 
 - **Instruction Modelling (IM)**: extending this setup by explicitly
   modeling the instruction, often applying loss to both the instruction
-  and the output
+  and the output[^im]
 
 Both methods were applied under identical conditions:
 
@@ -40,7 +40,7 @@ Both methods were applied under identical conditions:
 
 - Training setup:
 
-  - **QLoRA-based fine-tuning**
+  - **QLoRA-based fine-tuning**[^qlora]
 
   - LoRA rank = 100
 
@@ -52,9 +52,9 @@ Both methods were applied under identical conditions:
 
 - Evaluation:
 
-  - **HumanEval**
+  - **HumanEval**[^codex]
 
-  - **MBPP** (3-shot setting)
+  - **MBPP** (3-shot setting)[^mbpp]
 
 ------------------------------------------------------------------------
 
@@ -99,7 +99,7 @@ But the story changes when we look at another dataset.
 
 | **Model** | **No FT** | **Instruction Tuning (IT)** | **Instruction Modelling (IM)** |
 |----|----|----|----|
-| CodeLlama-Python-7B | 44.512 | **51.6** | 46.6 |
+| CodeLlama-Python-7B | 47.6[^codellama] | **51.6** | 46.6 |
 | CodeLlama-Instruct-7B | 44.4 | 45.4 | **45.6** |
 
 ------------------------------------------------------------------------
@@ -112,7 +112,8 @@ On MBPP, the pattern shifts.
 
   - IT performs significantly better than IM
 
-  - 51.6 vs 46.6 (a noticeable drop with IM)
+  - 51.6 vs 46.6 (a noticeable drop with IM, which even falls below
+    the 47.6 of the model without fine-tuning)
 
 - For **CodeLlama-Instruct-7B**:
 
@@ -136,9 +137,9 @@ evaluation setting.**
 
 A few possible interpretations emerge:
 
-- The CodeLlama-Python variant was primarily trained on just code and
+- The CodeLlama-Python variant was primarily trained on just code[^codellama] and
   when instructions are given importance during finetuning, it
-  underperforms on MBPP where the instructions are rather short/simple
+  underperforms on MBPP where the instructions are rather short/simple[^mbpp]
 
 - HumanEval focuses on correctness under strict evaluation, better
   instruction understanding (IM) helps
@@ -220,3 +221,10 @@ Which leads to a more grounded conclusion:
 
 **Better objectives do not guarantee better models, they simply change
 what the model learns to focus on.**
+
+[^flan]: Wei, J., et al. (2022). *Finetuned Language Models Are Zero-Shot Learners*. ICLR 2022. [arXiv:2109.01652](https://arxiv.org/abs/2109.01652)
+[^im]: Shi, Z., Yang, A. X., Wu, B., Aitchison, L., Yilmaz, E., & Lipani, A. (2024). *Instruction Tuning With Loss Over Instructions*. NeurIPS 2024. (Introduces Instruction Modelling; finds it helps most with long instructions and short outputs, or small datasets.) [arXiv:2405.14394](https://arxiv.org/abs/2405.14394)
+[^qlora]: Dettmers, T., Pagnoni, A., Holtzman, A., & Zettlemoyer, L. (2023). *QLoRA: Efficient Finetuning of Quantized LLMs*. NeurIPS 2023. [arXiv:2305.14314](https://arxiv.org/abs/2305.14314)
+[^codex]: Chen, M., et al. (2021). *Evaluating Large Language Models Trained on Code*. (Introduces Codex and the HumanEval benchmark, and the unbiased pass@k estimator.) [arXiv:2107.03374](https://arxiv.org/abs/2107.03374)
+[^mbpp]: Austin, J., et al. (2021). *Program Synthesis with Large Language Models*. (Introduces MBPP, short crowd-sourced Python problems, evaluated with three example problems in the prompt.) [arXiv:2108.07732](https://arxiv.org/abs/2108.07732)
+[^codellama]: Rozière, B., et al. (2023). *Code Llama: Open Foundation Models for Code*. [arXiv:2308.12950](https://arxiv.org/abs/2308.12950)

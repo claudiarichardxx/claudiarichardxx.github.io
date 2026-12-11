@@ -35,7 +35,33 @@ const ArticleImage = ({ src, alt = '', title }) => {
   );
 };
 
-const markdownComponents = { img: ArticleImage };
+// Links inside articles. Citation numbers ([^1] in markdown) jump to the reference
+// list and back by scrolling, so they don't change the page's #address.
+// Outside links open in a new tab so the article stays open.
+const ArticleLink = ({ href = '', children, node, ...rest }) => {
+  if (href.startsWith('#')) {
+    const jump = (e) => {
+      e.preventDefault();
+      document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    return <a href={href} onClick={jump} {...rest}>{children}</a>;
+  }
+  const external = /^https?:/.test(href);
+  return (
+    <a href={href} {...rest} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+      {children}
+    </a>
+  );
+};
+
+const markdownComponents = { img: ArticleImage, a: ArticleLink };
+
+// The citation list at the end of an article gets a visible "References" heading.
+const remarkRehypeOptions = {
+  footnoteLabel: 'References',
+  footnoteLabelProperties: { className: ['article-references-heading'] },
+  footnoteBackLabel: 'Back to text',
+};
 
 const Timeline = ({ timelineData }) => {
     const [expandedItem, setExpandedItem] = useState(null);
@@ -375,7 +401,7 @@ const Research = ({ projects }) => {
       fetch(`${process.env.PUBLIC_URL}/articles/${a.slug}.md`, { cache: 'no-cache' })
         .then((res) => (res.ok ? res.text() : Promise.reject()))
         .then((text) => {
-          const words = text.split(/\s+/).filter(Boolean).length;
+          const words = text.replace(/^\[\^[^\]]+\]:.*$/gm, '').split(/\s+/).filter(Boolean).length; // reference list doesn't count
           if (!cancelled) setReadMins((prev) => ({ ...prev, [a.slug]: Math.max(1, Math.round(words / 200)) }));
         })
         .catch(() => {});
@@ -551,7 +577,7 @@ const Research = ({ projects }) => {
           {loaded.slug !== openSlug ? (
             <p className="article-loading">Loading...</p>
           ) : (
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{loaded.text}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} remarkRehypeOptions={remarkRehypeOptions} components={markdownComponents}>{loaded.text}</ReactMarkdown>
           )}
         </motion.div>
       </>

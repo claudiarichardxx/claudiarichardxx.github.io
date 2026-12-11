@@ -2643,3 +2643,72 @@
   .hero-section { transition: none; }
   .page-column { animation: none; }
 }
+
+/* Stickers: same height whatever their shape, so wide ones aren't tiny */
+.article-markdown .article-sticker {
+  width: auto;
+  height: clamp(80px, 22vw, 120px);
+  max-width: 45%;
+  object-fit: contain;
+}
+
+.article-markdown .article-sticker-inline {
+  width: auto;
+  height: 1.9em;
+  max-width: none;
+}
+
+/* ---------- Citations ---------- */
+.article-markdown sup a,
+.article-markdown a[data-footnote-ref] {
+  padding: 0 0.15em;
+  font-size: 0.75em;
+  font-weight: 700;
+  color: #8e3849;
+  text-decoration: none;
+  scroll-margin: 80px;
+}
+
+.article-markdown a[data-footnote-ref]:hover {
+  text-decoration: underline;
+}
+
+.article-markdown section.footnotes {
+  clear: both;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(142, 56, 73, 0.25);
+  font-size: 0.85em;
+  color: #4a4f57;
+}
+
+.article-markdown .article-references-heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  border: none;
+}
+
+.article-markdown .article-references-heading::after {
+  display: none;
+}
+
+.article-markdown section.footnotes ol {
+  padding-left: 1.4rem;
+}
+
+.article-markdown section.footnotes li {
+  margin-bottom: 0.45rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  scroll-margin: 80px;
+}
+
+.article-markdown section.footnotes li p {
+  display: inline;
+  margin: 0;
+}
+
+.article-markdown a[data-footnote-backref] {
+  margin-left: 0.3em;
+  text-decoration: none;
+}
