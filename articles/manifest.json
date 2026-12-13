@@ -116,5 +116,19 @@
       "Results"
     ],
     "topic": "audio"
+  },
+  {
+    "slug": "drift_evaluation",
+    "title": "Voice Drift in the 8-bit Version of PersonaPlex",
+    "date": "2026-12-12",
+    "summary": "Reproducing a long-session drift study on free hardware: PersonaPlex lost its voice in 4 of 5 ten-minute conversations, and the voice slipped whenever the model got stuck in a loop.",
+    "tags": [
+      "Audio AI",
+      "Speech",
+      "Speaker Drift",
+      "Full-Duplex",
+      "Results"
+    ],
+    "topic": "audio"
   }
 ]
