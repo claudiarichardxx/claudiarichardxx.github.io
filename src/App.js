@@ -39,7 +39,9 @@ const ArticleImage = ({ src, alt = '', title }) => {
 // list and back by scrolling, so they don't change the page's #address.
 // Outside links open in a new tab so the article stays open.
 const ArticleLink = ({ href = '', children, node, ...rest }) => {
-  if (href.startsWith('#')) {
+  // Footnote links (#user-content-fn-…) scroll within the article; other
+  // hash links such as #research/audio/<slug> navigate as usual.
+  if (href.startsWith('#') && !href.startsWith('#research') && !href.startsWith('#projects') && !href.startsWith('#home')) {
     const jump = (e) => {
       e.preventDefault();
       document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'center' });

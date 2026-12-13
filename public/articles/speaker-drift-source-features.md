@@ -3,6 +3,9 @@
 *The full experiment is in this
 [notebook on GitHub](https://github.com/claudiarichardxx/audio-ai-experiments/blob/main/notebooks/Audio_AI_experiments_metric_evaluation.ipynb).*
 
+*Results sheet: [results](https://github.com/claudiarichardxx/audio-ai-experiments/blob/main/results/comparison%20of%20metrics.xlsx)*
+
+
 I'm sure you've noticed that text-to-speech systems and audio language models have an obvious failure mode: the voice changes partway through. A sentence starts as one
 speaker and ends sounding a little like someone else, a deeper voice most of the time in my experience. It might be a slightly different pitch, a breathier quality, or a different "colour" to the voice. This problem is commonly referred to as **speaker drift**, and detecting it automatically is apparently harder than it sounds, as evidenced by my experiments.
 
